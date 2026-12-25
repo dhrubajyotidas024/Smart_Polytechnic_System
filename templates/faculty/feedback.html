@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+Feedback Analysis
+
+{% endblock %}
+
+
+{% block heading %}
+
+Feedback Analysis
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Feedback and Sentiment Analysis</h1>
+
+    <p>
+        {{ profile.department_name }}
+
+        {% if term %}
+
+            | Academic Year: {{ term.academic_year }}
+            | {{ term.term_kind }} Semester
+
+        {% endif %}
+    </p>
+
+</section>
+
+
+{% if term and (term.is_demo or has_demo_data) %}
+
+    <div class="admission-verification-notice">
+
+        Academic Notice: Attendance records for the current semester may include illustrative data.
+
+    </div>
+
+{% endif %}
+
+
+<!-- Feedback Filters -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Filter Feedback</h2>
+
+        <p>
+            Review feedback submitted for your assigned
+            subjects in the current term.
+        </p>
+
+    </div>
+
+
+    {% if not term %}
+
+        <p>No academic term is currently active.</p>
+
+    {% elif subjects %}
+
+        <form method="GET"
+              action="{{ url_for('faculty_feedback') }}">
+
+            <div class="user-form-grid">
+
+                <div class="management-field">
+
+                    <label for="subject_id">
+
+                        Subject
+
+                    </label>
+
+                    <select name="subject_id"
+                            id="subject_id">
+
+                        <option value="">
+
+                            All Assigned Subjects
+
+                        </option>
+
+                        {% for semester, group in subjects | groupby('semester') %}
+
+                            <optgroup label="Semester {{ semester }}">
+
+                                {% for subject in group %}
+
+                                    <option value="{{ subject.subject_id }}"
+                                        {% if selected_subject and selected_subject.subject_id == subject.subject_id %}
+                                            selected
+                                        {% endif %}>
+
+                                        {{ subject.subject_code }} |
+                                        {{ subject.subject_name }}
+
+                                    </option>
+
+                                {% endfor %}
+
+                            </optgroup>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <div class="management-field">
+
+                    <label for="sentiment">
+
+                        Sentiment
+
+                    </label>
+
+                    <select name="sentiment"
+                            id="sentiment">
+
+                        <option value="all"
+                            {% if selected_sentiment == 'all' %}
+                                selected
+                            {% endif %}>
+
+                            All Sentiments
+
+                        </option>
+
+                        {% for sentiment in ('Positive', 'Neutral', 'Negative', 'Not analysed') %}
+
+                            <option value="{{ sentiment }}"
+                                {% if selected_sentiment == sentiment %}
+                                    selected
+                                {% endif %}>
+
+                                {{ sentiment }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button type="submit"
+                        class="primary-button">
+
+                    View Feedback
+
+                </button>
+
+            </div>
+
+        </form>
+
+    {% else %}
+
+        <p>
+            No eligible subjects are assigned to you
+            in the current academic term.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+{% if term and subjects %}
+
+    <!-- Sentiment Distribution -->
+
+    <section class="content-panel">
+
+        <div class="panel-heading">
+
+            <h2>Sentiment Overview</h2>
+
+            <p>
+
+                {{ selected_subject.subject_name if selected_subject else 'All Assigned Subjects' }}
+                |
+                {{ feedback_total }} feedback submissions
+
+            </p>
+
+        </div>
+
+
+        <div class="feedback-grid">
+
+            {% for sentiment, color in [('Positive', '#15803d'), ('Neutral', '#b45309'), ('Negative', '#b91c1c')] %}
+
+                <div class="feedback-item">
+
+                    <h3>{{ sentiment }}</h3>
+
+                    <p class="feedback-count">
+
+                        {{ feedback_counts[sentiment] }}
+
+                    </p>
+
+
+                    {% if feedback_total %}
+
+                        <progress
+                            value="{{ feedback_counts[sentiment] }}"
+                            max="{{ feedback_total }}"
+                            aria-label="{{ sentiment }} feedback"
+                            style="accent-color: {{ color }};">
+
+                        </progress>
+
+                        <p class="stat-label">
+
+                            {{ (100 * feedback_counts[sentiment] / feedback_total) | round(1) }}%
+
+                        </p>
+
+                    {% else %}
+
+                        <p class="stat-label">
+
+                            No feedback recorded
+
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        {% if feedback_counts['Not analysed'] %}
+
+            <p class="stat-label"
+               style="margin-top: 12px;">
+
+                {{ feedback_counts['Not analysed'] }} submissions
+                have no stored sentiment classification.
+
+            </p>
+
+        {% endif %}
+
+
+        <p class="stat-label"
+           style="margin-top: 12px;">
+
+            Counts and percentages include all submissions for
+            the selected subjects, regardless of the sentiment filter.
+
+        </p>
+
+    </section>
+
+
+    <!-- Student Feedback Records -->
+
+    <section class="content-panel">
+
+        <div class="panel-heading">
+
+            <h2>Student Feedback</h2>
+
+            <p>
+
+                {{ feedback_records | length }} matching submissions
+
+            </p>
+
+        </div>
+
+
+        {% if feedback_records %}
+
+            <div class="table-wrapper">
+
+                <table class="data-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Semester</th>
+
+                            <th scope="col">Subject</th>
+
+                            <th scope="col">Feedback</th>
+
+                            <th scope="col">AI Sentiment</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for record in feedback_records %}
+
+                            <tr>
+
+                                <td>
+
+                                    Semester {{ record.semester }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ record.subject_name }}
+
+                                    {% if record.is_demo %}
+
+                                        <small>(Demo)</small>
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <td style="overflow-wrap: anywhere; max-width: 600px;">
+
+                                    {{ record.comment }}
+
+                                </td>
+
+
+                                <td>
+
+                                    <span class="{{ 'status-active' if record.sentiment == 'Positive'
+                                                   else 'status-inactive' if record.sentiment == 'Negative'
+                                                   else 'status-pending' }}">
+
+                                        {{ record.sentiment }}
+
+                                    </span>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <p>
+
+                No feedback matches the selected filters.
+
+            </p>
+
+        {% endif %}
+
+
+        <p class="stat-label"
+           style="margin-top: 16px;">
+
+            Student names, roll numbers and submission times
+            are not displayed. Comments may still contain
+            identifying information.
+
+        </p>
+
+
+        <!-- AI Sentiment Model Information -->
+
+        <div class="admission-verification-notice"
+             style="margin-top: 16px; margin-bottom: 0;">
+
+            AI sentiment labels are automated estimates
+            and may be inaccurate.
+
+            Review the actual feedback text for context.
+            Demo feedback is fictional, and these results
+            are not official faculty performance evaluations.
+
+        </div>
+
+    </section>
+
+{% endif %}
+
+
+{% endblock %}

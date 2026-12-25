@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+Faculty Dashboard
+
+{% endblock %}
+
+
+{% block heading %}
+
+Faculty Dashboard
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Welcome, {{ full_name }}</h1>
+
+    <p>
+        {{ profile.designation }} |
+        {{ profile.department_name }}
+    </p>
+
+    {% if term %}
+
+        <p>
+            Academic Year: {{ term.academic_year }} |
+            {{ term.term_kind }} Semester
+        </p>
+
+    {% else %}
+
+        <p>No active academic term.</p>
+
+    {% endif %}
+
+</section>
+
+
+{% if term and term.is_demo %}
+
+    <div class="admission-verification-notice">
+
+        Academic Notice: Academic records for the current semester may include provisional or illustrative data.
+
+    </div>
+
+{% endif %}
+
+
+<!-- Faculty Statistics -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+
+        <p class="stat-label">Assigned Subjects</p>
+
+        <h2 class="stat-value">{{ stats.subject_count }}</h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Enrolled Students</p>
+
+        <h2 class="stat-value">{{ stats.student_count }}</h2>
+
+        <p class="stat-label">Unique students across your subjects</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Active Semester Batches</p>
+
+        <h2 class="stat-value">{{ stats.batch_count }}</h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Recorded Classes</p>
+
+        <h2 class="stat-value">{{ stats.finalized_classes }}</h2>
+
+        <p class="stat-label">Finalized attendance sessions</p>
+
+    </div>
+
+</section>
+
+
+<!-- Current Subject Assignments -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>My Assigned Subjects</h2>
+
+        <p>Subjects assigned to you for the current academic cycle.</p>
+
+    </div>
+
+
+    {% if subjects %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Semester</th>
+                        <th scope="col">Subject Code</th>
+                        <th scope="col">Subject Name</th>
+                        <th scope="col">Enrolled Students</th>
+                        <th scope="col">Recorded Classes</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for subject in subjects %}
+
+                        <tr>
+
+                            <td>Semester {{ subject.semester }}</td>
+
+                            <td>{{ subject.subject_code }}</td>
+
+                            <td>{{ subject.subject_name }}</td>
+
+                            <td>{{ subject.student_count }}</td>
+
+                            <td>{{ subject.finalized_classes }}</td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% elif not term %}
+
+        <p>No academic term is currently active.</p>
+
+    {% else %}
+
+        <p>No subjects are assigned to you in the active academic cycle.</p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

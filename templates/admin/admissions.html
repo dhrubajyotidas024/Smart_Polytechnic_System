@@ -1,0 +1,976 @@
+{% extends "base.html" %}
+
+{% block title %}Admission Management{% endblock %}
+
+{% block heading %}Admission Management{% endblock %}
+
+{% block content %}
+
+
+<!-- Reusable Detail Row -->
+
+{% macro detail_row(label, value, empty='Not provided') %}
+
+    <tr>
+
+        <th scope="row">{{ label }}</th>
+
+        <td>
+
+            {% if value is not none and value != '' %}
+
+                {{ value }}
+
+            {% else %}
+
+                {{ empty }}
+
+            {% endif %}
+
+        </td>
+
+    </tr>
+
+{% endmacro %}
+
+
+<!-- Payment Status -->
+
+{% macro payment_badge(status) %}
+
+    {% if status == 'paid' %}
+
+        <span class="status-active">Paid</span>
+
+    {% elif status == 'reversed' %}
+
+        <span class="status-rejected">Reversed</span>
+
+    {% elif status == 'unpaid' %}
+
+        <span class="status-pending">Unpaid</span>
+
+    {% else %}
+
+        {{ status | default('Unknown', true) | capitalize }}
+
+    {% endif %}
+
+{% endmacro %}
+
+
+<!-- Welcome Banner -->
+
+<section class="welcome-banner">
+
+    <h1>Admission Management</h1>
+
+    <p>
+        Review applications, verify documents
+        and manage student admissions.
+    </p>
+
+</section>
+
+
+<!-- Flask Messages -->
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}" role="status">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+{% if selected_application %}
+
+{% set applicant = selected_application %}
+
+
+{% set category_labels = {
+    'general': 'General',
+    'obc': 'OBC',
+    'mobc': 'MOBC',
+    'sc': 'SC',
+    'st_p': 'ST(P)',
+    'st_h': 'ST(H)',
+    'ews': 'EWS',
+    'prefer_not_to_disclose': 'Prefer not to disclose'
+} %}
+
+
+{% set document_labels = {
+    'photograph': 'Passport-Size Sample Photograph',
+    'signature': 'Sample Student Signature',
+    'government_id': 'Sample Government Identity Document',
+    'class_10_marksheet': 'Class 10 Marksheet',
+    'class_10_certificate': 'Class 10 Passing Certificate',
+    'class_12_marksheet': 'Class 12 Marksheet',
+    'class_12_certificate': 'Class 12 Passing Certificate',
+    'category_certificate': 'Sample Category / EWS Certificate',
+    'disability_certificate': 'Sample Disability Certificate',
+    'additional_qualification': 'Additional Qualification Certificate',
+    'previous_diploma': 'Previous Diploma Certificate'
+} %}
+
+
+{% set paid_record_complete = (
+    applicant.payment_status == 'paid'
+    and applicant.demo_fee_amount is not none
+    and applicant.demo_fee_amount > 0
+    and applicant.payment_reference
+    and applicant.paid_at
+) %}
+
+
+{% set can_approve = (
+    applicant.email_verified_at
+    and (
+        paid_record_complete
+        or applicant.payment_status == 'unpaid'
+    )
+) %}
+
+
+<section class="content-panel">
+
+    <div class="management-toolbar">
+
+        <div class="panel-heading">
+
+            <h2>{{ applicant.full_name }}</h2>
+
+            <p>Admission Application Details</p>
+
+        </div>
+
+        <a href="{{ url_for('manage_admissions', status=status_filter) }}"
+           class="secondary-button">
+
+            Close Details
+
+        </a>
+
+    </div>
+
+
+    <!-- ==============================================
+         APPLICATION STATUS AND PAYMENT
+         ============================================== -->
+
+    <h3 class="admission-section-heading">
+
+        Application Status &amp; Payment
+
+    </h3>
+
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <tbody>
+
+                {{ detail_row(
+                    'Application Reference',
+                    applicant.application_reference
+                ) }}
+
+                {{ detail_row(
+                    'Admission Number',
+                    applicant.admission_number,
+                    'Not assigned'
+                ) }}
+
+                {{ detail_row(
+                    'Diploma Programme',
+                    applicant.department_name
+                ) }}
+
+
+                <tr>
+
+                    <th scope="row">Email Verification</th>
+
+                    <td>
+
+                        {% if applicant.email_verified_at %}
+
+                            <span class="status-active">
+
+                                Verified
+
+                            </span>
+
+                        {% else %}
+
+                            <span class="status-pending">
+
+                                Not Verified
+
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Application Status</th>
+
+                    <td>
+
+                        <span class="status-{{ applicant.application_status }}">
+
+                            {{ applicant.application_status | capitalize }}
+
+                        </span>
+
+                    </td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Annual Demonstration Fee</th>
+
+                    <td>
+
+                        {% if applicant.demo_fee_amount is not none %}
+
+                            ₹{{ "{:,.2f}".format(applicant.demo_fee_amount) }}
+
+                        {% else %}
+
+                            Not assigned
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Simulated Payment Status</th>
+
+                    <td>
+
+                        {{ payment_badge(applicant.payment_status) }}
+
+                    </td>
+
+                </tr>
+
+
+                {{ detail_row(
+                    'Payment Reference',
+                    applicant.payment_reference,
+                    'Not assigned'
+                ) }}
+
+                {{ detail_row(
+                    'Payment Recorded (UTC)',
+                    applicant.paid_at,
+                    'Not recorded'
+                ) }}
+
+                {{ detail_row(
+                    'Review Remarks',
+                    applicant.remarks,
+                    'None'
+                ) }}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ==============================================
+         PERSONAL AND CONTACT INFORMATION
+         ============================================== -->
+
+    <h3 class="admission-section-heading">
+
+        Personal &amp; Contact Information
+
+    </h3>
+
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <tbody>
+
+                {{ detail_row(
+                    'Full Name',
+                    applicant.full_name
+                ) }}
+
+                {{ detail_row(
+                    'Date of Birth',
+                    applicant.date_of_birth
+                ) }}
+
+                {{ detail_row(
+                    'Gender',
+                    applicant.gender | replace('_', ' ') | capitalize
+                    if applicant.gender else none
+                ) }}
+
+                {{ detail_row(
+                    'Nationality',
+                    applicant.nationality
+                ) }}
+
+                {{ detail_row(
+                    "Father's Name",
+                    applicant.father_name
+                ) }}
+
+                {{ detail_row(
+                    "Mother's Name",
+                    applicant.mother_name
+                ) }}
+
+                {{ detail_row(
+                    "Guardian's Name",
+                    applicant.guardian_name
+                ) }}
+
+                {{ detail_row(
+                    'Primary Mobile Number',
+                    applicant.phone
+                ) }}
+
+                {{ detail_row(
+                    'Alternate Mobile Number',
+                    applicant.alternate_phone
+                ) }}
+
+                {{ detail_row(
+                    'Primary Email Address',
+                    applicant.email
+                ) }}
+
+                {{ detail_row(
+                    'Alternate Email Address',
+                    applicant.alternate_email
+                ) }}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ==============================================
+         ADDRESS INFORMATION
+         ============================================== -->
+
+    <h3 class="admission-section-heading">
+
+        Address Information
+
+    </h3>
+
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <tbody>
+
+                {{ detail_row(
+                    'Permanent Address',
+                    applicant.permanent_address
+                ) }}
+
+                {{ detail_row(
+                    'Permanent State',
+                    applicant.permanent_state
+                ) }}
+
+                {{ detail_row(
+                    'Permanent District',
+                    applicant.permanent_district
+                ) }}
+
+                {{ detail_row(
+                    'Permanent PIN Code',
+                    applicant.permanent_pin_code
+                ) }}
+
+                {{ detail_row(
+                    'Present Address Same as Permanent Address',
+                    ('Yes' if applicant.same_address else 'No')
+                    if applicant.permanent_address and applicant.present_address
+                    else none
+                ) }}
+
+                {{ detail_row(
+                    'Present Address',
+                    applicant.present_address
+                ) }}
+
+                {{ detail_row(
+                    'Present State',
+                    applicant.present_state
+                ) }}
+
+                {{ detail_row(
+                    'Present District',
+                    applicant.present_district
+                ) }}
+
+                {{ detail_row(
+                    'Present PIN Code',
+                    applicant.present_pin_code
+                ) }}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ==============================================
+         ACADEMIC INFORMATION
+         ============================================== -->
+
+    <h3 class="admission-section-heading">
+
+        Academic Information
+
+    </h3>
+
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <tbody>
+
+                {{ detail_row(
+                    'Previous School / Institute',
+                    applicant.previous_institute
+                ) }}
+
+                {{ detail_row(
+                    'Class 10 Board',
+                    applicant.class_10_board
+                ) }}
+
+                {{ detail_row(
+                    'Class 10 Passing Year',
+                    applicant.class_10_passing_year
+                ) }}
+
+                {{ detail_row(
+                    'Class 10 Roll Number',
+                    applicant.class_10_roll_number
+                ) }}
+
+                {{ detail_row(
+                    'Class 10 Percentage',
+                    (applicant.class_10_percentage ~ '%')
+                    if applicant.class_10_percentage is not none
+                    else none
+                ) }}
+
+                {{ detail_row(
+                    'Class 12 Board',
+                    applicant.class_12_board,
+                    'Not applicable'
+                    if applicant.class_12_percentage is none
+                    else 'Not provided'
+                ) }}
+
+                {{ detail_row(
+                    'Class 12 Passing Year',
+                    applicant.class_12_passing_year,
+                    'Not applicable'
+                    if applicant.class_12_percentage is none
+                    else 'Not provided'
+                ) }}
+
+                {{ detail_row(
+                    'Class 12 Percentage',
+                    (applicant.class_12_percentage ~ '%')
+                    if applicant.class_12_percentage is not none
+                    else none,
+                    'Not applicable'
+                ) }}
+
+                {{ detail_row(
+                    'Additional Qualifications',
+                    applicant.additional_qualification,
+                    'None provided'
+                ) }}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ==============================================
+         CATEGORY AND ACCESSIBILITY INFORMATION
+         ============================================== -->
+
+    <h3 class="admission-section-heading">
+
+        Category &amp; Accessibility Information
+
+    </h3>
+
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <tbody>
+
+                {{ detail_row(
+                    'Category',
+                    category_labels.get(
+                        applicant.category,
+                        applicant.category
+                    )
+                ) }}
+
+                {{ detail_row(
+                    'Person with Disability (PwD)',
+                    applicant.pwd_status | replace('_', ' ') | capitalize
+                    if applicant.pwd_status else none
+                ) }}
+
+
+                {% if applicant.pwd_status == 'yes' %}
+
+                    {{ detail_row(
+                        'Type of Disability',
+                        applicant.disability_type
+                    ) }}
+
+                    {{ detail_row(
+                        'Special Assistance Required',
+                        applicant.assistance_required,
+                        'None specified'
+                    ) }}
+
+                {% endif %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- ==============================================
+         SUBMITTED DOCUMENTS
+         ============================================== -->
+
+    <h3 class="admission-section-heading">
+
+        Submitted Documents
+
+    </h3>
+
+
+    <div class="admission-document-list">
+
+        {% for document in documents %}
+
+            <div class="admission-document">
+
+                <div>
+
+                    <strong>
+
+                        {{ document_labels.get(
+                            document.document_type,
+                            document.document_type | replace('_', ' ') | title
+                        ) }}
+
+                    </strong>
+
+                    <p>{{ document.file_name }}</p>
+
+                </div>
+
+
+                <a href="{{ url_for('download_admission_document',
+                                    document_id=document.document_id) }}"
+                   class="secondary-button">
+
+                    Download Document
+
+                </a>
+
+            </div>
+
+        {% else %}
+
+            <p>No documents submitted.</p>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- ==============================================
+         REVIEW APPLICATION
+         ============================================== -->
+
+    {% if applicant.application_status == 'pending' %}
+
+        <h3 class="admission-section-heading">
+
+            Review Application
+
+        </h3>
+
+
+        <!-- Email Verification Check -->
+
+        {% if not applicant.email_verified_at %}
+
+            <div class="admission-verification-notice">
+
+                The applicant must verify their email address
+                before this application can be approved.
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- Payment Check -->
+
+        {% if paid_record_complete %}
+
+            <div class="form-notice success">
+
+                The simulated annual fee has been paid.
+
+                Approval will confirm the admission, create
+                the verified student membership and send
+                an access code to the applicant.
+
+            </div>
+
+
+        {% elif applicant.payment_status == 'unpaid' %}
+
+            <div class="admission-verification-notice">
+
+                This earlier application has not completed
+                its simulated payment.
+
+                Approval will allow the applicant to pay
+                through Track Application.
+
+            </div>
+
+
+        {% else %}
+
+            <div class="admission-verification-notice">
+
+                The simulated payment record is incomplete
+                or is not eligible for approval.
+
+                Review the payment details before proceeding.
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- Application Review Form -->
+
+        <form method="POST"
+              action="{{ url_for('review_admission',
+                                  application_id=applicant.application_id) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+
+            <div class="user-form-grid">
+
+                <div class="management-field">
+
+                    <label for="remarks">
+
+                        Review Remarks / Rejection Reason
+
+                    </label>
+
+                    <textarea id="remarks"
+                              name="remarks"
+                              maxlength="1000"
+                              rows="3"
+                              placeholder="Optional for approval; required for rejection"></textarea>
+
+                </div>
+
+            </div>
+
+
+            {% if applicant.payment_status == 'paid' %}
+
+                <p>
+
+                    Rejecting the application will reverse
+                    the simulated payment.
+
+                    No real money is processed.
+
+                </p>
+
+            {% endif %}
+
+
+            <!-- Document Verification -->
+
+            <label class="verification-checkbox">
+
+                <input type="checkbox"
+                       name="documents_verified"
+                       value="yes">
+
+                I have reviewed the sample documents
+                and confirmed admission eligibility
+                for this academic demonstration.
+
+            </label>
+
+
+            <div class="form-actions">
+
+                <button type="submit"
+                        name="decision"
+                        value="reject"
+                        class="reject-button">
+
+                    Reject Application
+
+                </button>
+
+
+                <button type="submit"
+                        name="decision"
+                        value="approve"
+                        class="primary-button"
+                        {% if not can_approve %}disabled{% endif %}>
+
+                    {% if applicant.payment_status == 'paid' %}
+
+                        Approve &amp; Confirm Admission
+
+                    {% else %}
+
+                        Approve Application
+
+                    {% endif %}
+
+                </button>
+
+            </div>
+
+        </form>
+
+    {% endif %}
+
+</section>
+
+{% endif %}
+
+
+<!-- ==============================================
+     ALL ADMISSION APPLICATIONS
+     ============================================== -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Admission Applications</h2>
+
+        <p>
+
+            {{ applications | length }} matching applications
+
+        </p>
+
+    </div>
+
+
+    <!-- Application Filter -->
+
+    <form method="GET"
+          action="{{ url_for('manage_admissions') }}"
+          class="filter-form">
+
+        <select name="status"
+                aria-label="Filter by application status">
+
+            {% for status in ['all', 'pending',
+                              'approved', 'rejected',
+                              'confirmed'] %}
+
+                <option value="{{ status }}"
+                    {% if status_filter == status %}
+
+                        selected
+
+                    {% endif %}>
+
+                    {{ status | capitalize }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <button type="submit"
+                class="primary-button">
+
+            Filter
+
+        </button>
+
+    </form>
+
+
+    <!-- Applications Table -->
+
+    <div class="table-wrapper user-table-scroll">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Applicant Name</th>
+
+                    <th>Department</th>
+
+                    <th>Email</th>
+
+                    <th>Status</th>
+
+                    <th>Demo Payment</th>
+
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for application in applications %}
+
+                    <tr>
+
+                        <td>
+
+                            {{ application.full_name }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ application.department_name }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ application.email }}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="status-{{ application.application_status }}">
+
+                                {{ application.application_status | capitalize }}
+
+                            </span>
+
+                        </td>
+
+
+                        <td>
+
+                            {{ payment_badge(application.payment_status) }}
+
+                        </td>
+
+
+                        <td>
+
+                            <a href="{{ url_for('manage_admissions',
+                                                application_id=application.application_id,
+                                                status=status_filter) }}"
+                               class="secondary-button">
+
+                                View
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="6">
+
+                            No admission applications found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+My Subjects
+
+{% endblock %}
+
+
+{% block heading %}
+
+My Subjects
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>My Subjects</h1>
+
+    <p>
+        {{ profile.department_name }} |
+        Semester {{ profile.semester }}
+    </p>
+
+    {% if term %}
+
+        <p>
+            Academic Year: {{ term.academic_year }} |
+            {{ term.term_kind }} Semester
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+{% if term and term.is_demo %}
+
+    <div class="admission-verification-notice">
+        This is a demonstration academic term.
+    </div>
+
+{% endif %}
+
+
+<section class="content-panel">
+
+    <div class="management-toolbar panel-heading">
+
+        <div>
+
+            <h2>Enrolled Subjects ({{ stats.subject_count }})</h2>
+
+            <p>Subjects registered for your current semester.</p>
+
+        </div>
+
+        <a href="{{ url_for('student_syllabus') }}"
+           class="primary-button">
+
+            View Syllabus
+
+        </a>
+
+    </div>
+
+
+    {% if subjects %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Subject Code</th>
+                        <th scope="col">Subject Name</th>
+                        <th scope="col">Course Type</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Assigned Faculty</th>
+                        <th scope="col">Curriculum</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for subject in subjects %}
+
+                        <tr>
+
+                            <td>{{ subject.subject_code }}</td>
+
+                            <td>{{ subject.subject_name }}</td>
+
+                            <td>
+
+                                {% if subject.course_type == 'theory_practical' %}
+
+                                    Theory &amp; Practical
+
+                                {% else %}
+
+                                    {{ subject.course_type | replace('_', ' ') | title }}
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if subject.elective_group %}
+
+                                    Elective
+
+                                {% else %}
+
+                                    Compulsory
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if subject.faculty_name and subject.faculty_active %}
+
+                                    {{ subject.faculty_name }}
+
+                                {% else %}
+
+                                    Not assigned
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if subject.curriculum_scheme == 'NEP_2020' %}
+
+                                    NEP 2020
+
+                                {% elif subject.curriculum_scheme == 'SCTE_2018' %}
+
+                                    SCTE 2018
+
+                                {% else %}
+
+                                    {{ subject.curriculum_scheme | replace('_', ' ') }}
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>
+            No subjects are enrolled for your current academic term.
+            Please contact the administrator if your enrollment is pending.
+        </p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

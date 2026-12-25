@@ -1,0 +1,27 @@
+# Private configuration
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+venv/
+.venv/
+venv-notebooks/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Local editor settings
+.vscode/
+
+# Private database exports
+database/demo_setup.sql
+database/polytechnic.sql
+database/*backup*.sql
+
+# Private uploaded documents
+uploads/

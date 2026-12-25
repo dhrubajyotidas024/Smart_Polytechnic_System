@@ -1,0 +1,49 @@
+﻿test_id,test_case,expected_result,actual_result,status
+AUTH-01,Login page and CSRF form,200 with CSRF token,HTTP 200 | CSRF token present,PASS
+AUTH-02,Unauthenticated access to /admin/dashboard,302 to /login,HTTP 302 -> /login,PASS
+AUTH-03,Unauthenticated access to /admin/users,302 to /login,HTTP 302 -> /login,PASS
+AUTH-04,Unauthenticated access to /faculty/dashboard,302 to /login,HTTP 302 -> /login,PASS
+AUTH-05,Unauthenticated access to /faculty/attendance,302 to /login,HTTP 302 -> /login,PASS
+AUTH-06,Unauthenticated access to /student/dashboard,302 to /login,HTTP 302 -> /login,PASS
+AUTH-07,Unauthenticated access to /student/profile,302 to /login,HTTP 302 -> /login,PASS
+AUTH-08,Login without CSRF token,400,HTTP 400,PASS
+AUTH-09,Incorrect password rejected,Login rejected and protected page redirects to /login,HTTP 200; protected page: HTTP 302 -> /login,PASS
+AUTH-10,admin valid login,302 to /admin/dashboard,HTTP 302 -> /admin/dashboard,PASS
+AUTH-11,admin session cookie flags,HttpOnly and SameSite=Lax,Both present,PASS
+AUTH-12,admin own dashboard,200,HTTP 200,PASS
+AUTH-13,admin own protected module,200,HTTP 200,PASS
+AUTH-14,admin denied /faculty/dashboard,403,HTTP 403,PASS
+AUTH-15,admin denied /faculty/attendance,403,HTTP 403,PASS
+AUTH-16,admin denied /student/dashboard,403,HTTP 403,PASS
+AUTH-17,admin denied /student/profile,403,HTTP 403,PASS
+AUTH-18,admin login page while signed in,302 to /admin/dashboard,HTTP 302 -> /admin/dashboard,PASS
+AUTH-19,admin GET logout blocked,405,HTTP 405,PASS
+AUTH-20,admin logout without CSRF blocked,400 and own session remains active,HTTP 400; dashboard: HTTP 200,PASS
+AUTH-21,admin valid logout,302 to /login,HTTP 302 -> /login,PASS
+AUTH-22,admin protected page after logout,302 to /login,HTTP 302 -> /login,PASS
+AUTH-23,faculty valid login,302 to /faculty/dashboard,HTTP 302 -> /faculty/dashboard,PASS
+AUTH-24,faculty session cookie flags,HttpOnly and SameSite=Lax,Both present,PASS
+AUTH-25,faculty own dashboard,200,HTTP 200,PASS
+AUTH-26,faculty own protected module,200,HTTP 200,PASS
+AUTH-27,faculty denied /admin/dashboard,403,HTTP 403,PASS
+AUTH-28,faculty denied /admin/users,403,HTTP 403,PASS
+AUTH-29,faculty denied /student/dashboard,403,HTTP 403,PASS
+AUTH-30,faculty denied /student/profile,403,HTTP 403,PASS
+AUTH-31,faculty login page while signed in,302 to /faculty/dashboard,HTTP 302 -> /faculty/dashboard,PASS
+AUTH-32,faculty GET logout blocked,405,HTTP 405,PASS
+AUTH-33,faculty logout without CSRF blocked,400 and own session remains active,HTTP 400; dashboard: HTTP 200,PASS
+AUTH-34,faculty valid logout,302 to /login,HTTP 302 -> /login,PASS
+AUTH-35,faculty protected page after logout,302 to /login,HTTP 302 -> /login,PASS
+AUTH-36,student valid login,302 to /student/dashboard,HTTP 302 -> /student/dashboard,PASS
+AUTH-37,student session cookie flags,HttpOnly and SameSite=Lax,Both present,PASS
+AUTH-38,student own dashboard,200,HTTP 200,PASS
+AUTH-39,student own protected module,200,HTTP 200,PASS
+AUTH-40,student denied /admin/dashboard,403,HTTP 403,PASS
+AUTH-41,student denied /admin/users,403,HTTP 403,PASS
+AUTH-42,student denied /faculty/dashboard,403,HTTP 403,PASS
+AUTH-43,student denied /faculty/attendance,403,HTTP 403,PASS
+AUTH-44,student login page while signed in,302 to /student/dashboard,HTTP 302 -> /student/dashboard,PASS
+AUTH-45,student GET logout blocked,405,HTTP 405,PASS
+AUTH-46,student logout without CSRF blocked,400 and own session remains active,HTTP 400; dashboard: HTTP 200,PASS
+AUTH-47,student valid logout,302 to /login,HTTP 302 -> /login,PASS
+AUTH-48,student protected page after logout,302 to /login,HTTP 302 -> /login,PASS

@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+Faculty Feedback
+
+{% endblock %}
+
+
+{% block heading %}
+
+Faculty Feedback
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Faculty Feedback</h1>
+
+    <p>
+        {{ profile.department_name }} |
+        Semester {{ profile.semester }}
+    </p>
+
+    {% if term %}
+
+        <p>
+            Academic Year: {{ term.academic_year }} |
+            {{ term.term_kind }} Semester
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Flask Messages -->
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+{% if term and term.is_demo %}
+
+    <div class="admission-verification-notice">
+        Academic demonstration only. Do not include sensitive
+        personal information in your feedback.
+    </div>
+
+{% endif %}
+
+
+<!-- Feedback Submission -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Submit Faculty Feedback</h2>
+
+        <p>
+            Share constructive feedback about teaching and your learning experience.
+            You may submit multiple feedback entries for any eligible subject
+            throughout the academic term.
+            Feedback is linked to your student account.
+        </p>
+
+    </div>
+
+
+    {% if feedback_subjects %}
+
+        <form method="POST"
+              action="{{ url_for('student_feedback') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+
+            <div class="management-field">
+
+                <label for="subject_id">
+                    Select Subject
+                </label>
+
+                <select id="subject_id"
+                        name="subject_id"
+                        required>
+
+                    <option value="">
+                        Select a subject
+                    </option>
+
+                    {% for subject in feedback_subjects %}
+
+                        <option value="{{ subject.subject_id }}">
+
+                            {{ subject.subject_name }} — {{ subject.faculty_name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+
+            <div class="management-field" style="margin-top: 22px;">
+
+                <label for="comment">
+                    Your Feedback
+                </label>
+
+                <textarea id="comment"
+                          name="comment"
+                          rows="6"
+                          minlength="10"
+                          maxlength="1000"
+                          placeholder="Describe your learning experience and any suggestions for improvement."
+                          required></textarea>
+
+                <p class="stat-label">
+                    Enter 10 to 1000 characters.
+                </p>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Submit Feedback
+
+                </button>
+
+            </div>
+
+        </form>
+
+    {% else %}
+
+        <p>
+            No subjects are currently available for feedback.
+            Faculty assignments or active subject enrollments
+            may not be available yet.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Submitted Feedback -->
+
+{% set submitted_feedback = feedback_history %}
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>My Submitted Feedback</h2>
+
+        <p>
+            Your feedback records from current and previous academic terms.
+        </p>
+
+    </div>
+
+
+    {% if submitted_feedback %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Academic Year</th>
+                        <th scope="col">Semester</th>
+                        <th scope="col">Subject</th>
+                        <th scope="col">Feedback</th>
+                        <th scope="col">Sentiment Analysis</th>
+                        <th scope="col">Submitted On</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for subject in submitted_feedback %}
+
+                        <tr>
+
+                            <td>{{ subject.academic_year }}</td>
+
+                            <td>{{ subject.semester }}</td>
+
+                            <td>
+                                {{ subject.subject_name }}
+
+                                {% if subject.feedback_is_demo %}
+                                    <small>(Demo)</small>
+                                {% endif %}
+                            </td>
+
+                            <td style="white-space: pre-wrap; overflow-wrap: anywhere; min-width: 220px;">{{ subject.feedback_comment }}</td>
+
+                            <td>
+                                {{ subject.sentiment or 'Not analysed' }}
+                            </td>
+
+                            <td>
+
+                                {% if subject.submitted_at %}
+
+                                    {{ subject.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+
+                                {% else %}
+
+                                    Not available
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>You haven't submitted any feedback yet.</p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

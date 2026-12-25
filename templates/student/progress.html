@@ -1,0 +1,503 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+Academic Progress
+
+{% endblock %}
+
+
+{% block heading %}
+
+Academic Progress
+
+{% endblock %}
+
+
+{% macro performance_bar(value, maximum, label, percentage=false) %}
+
+    {% if value is not none %}
+
+        <p>
+            {% if percentage %}
+                {{ value }}%
+            {% else %}
+                {{ value }}/{{ maximum }}
+            {% endif %}
+        </p>
+
+        <progress value="{{ value }}"
+                  max="{{ maximum }}"
+                  aria-label="{{ label }}"
+                  style="width: 120px; accent-color: var(--primary);">
+        </progress>
+
+    {% else %}
+
+        No records
+
+    {% endif %}
+
+{% endmacro %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Academic Progress</h1>
+
+    <p>
+        {{ profile.department_name }} |
+        Semester {{ profile.semester }}
+    </p>
+
+    {% if term %}
+        <p>
+            Academic Year: {{ term.academic_year }} |
+            {{ term.term_kind }} Semester
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+{% if (term and term.is_demo) or stats.has_demo_data %}
+
+    <div class="admission-verification-notice">
+        Academic demonstration: performance may include simulated data.
+    </div>
+
+{% endif %}
+
+
+<!-- Performance Summary -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+
+        <p class="stat-label">Overall Attendance</p>
+
+        <h2 class="stat-value">
+
+            {{ (stats.attendance_percentage ~ '%') if stats.attendance_percentage is not none else 'N/A' }}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Average G1</p>
+
+        <h2 class="stat-value">
+
+            {{ (stats.average_G1 ~ '/20') if stats.average_G1 is not none else 'N/A' }}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Average G2</p>
+
+        <h2 class="stat-value">
+
+            {{ (stats.average_G2 ~ '/20') if stats.average_G2 is not none else 'N/A' }}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Average Final Marks</p>
+
+        <h2 class="stat-value">
+
+            {{ (stats.average_marks ~ '/100') if stats.average_marks is not none else 'N/A' }}
+
+        </h2>
+
+    </div>
+
+</section>
+
+
+<!-- Academic Performance Comparison -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Subject-wise Performance Comparison</h2>
+
+        <p>
+            Compare recorded attendance and examination marks
+            across your current semester subjects.
+        </p>
+
+    </div>
+
+
+    {% if subjects %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Subject</th>
+                        <th scope="col">Attendance (%)</th>
+                        <th scope="col">G1 (20)</th>
+                        <th scope="col">G2 (20)</th>
+                        <th scope="col">Final Marks (100)</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for subject in subjects %}
+
+                        <tr>
+
+                            <td>{{ subject.subject_name }}</td>
+
+                            <td>
+                                {{ performance_bar(subject.attendance_percentage, 100, subject.subject_name ~ ' attendance', true) }}
+                            </td>
+
+                            <td>
+                                {{ performance_bar(subject.G1, 20, subject.subject_name ~ ' G1') }}
+                            </td>
+
+                            <td>
+                                {{ performance_bar(subject.G2, 20, subject.subject_name ~ ' G2') }}
+                            </td>
+
+                            <td>
+                                {{ performance_bar(subject.final_marks, 100, subject.subject_name ~ ' final marks') }}
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>No subjects enrolled for the current academic term.</p>
+
+    {% endif %}
+
+
+    <div class="form-actions">
+
+        <div class="action-group">
+
+            <a href="{{ url_for('student_attendance') }}"
+               class="secondary-button">
+
+                View Attendance
+
+            </a>
+
+            <a href="{{ url_for('student_results') }}"
+               class="secondary-button">
+
+                View Results
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- Academic Risk Prediction -->
+
+<section class="content-panel academic-risk-panel">
+
+    <div class="panel-heading">
+
+        <h2>Academic Support Overview</h2>
+
+        <p>See which subjects may need more attention.</p>
+
+    </div>
+
+
+    {% if risk_prediction %}
+
+        <!-- Academic Risk Summary -->
+
+        <div class="risk-summary-banner risk-{{ risk_prediction.risk_level | lower }}">
+
+            <h3>
+
+                {% if risk_prediction.risk_level == 'High' %}
+
+                    Some subjects may need extra support
+
+                {% elif risk_prediction.risk_level == 'Medium' %}
+
+                    Some subjects may benefit from more practice
+
+                {% else %}
+
+                    Low predicted risk in all assessed subjects
+
+                {% endif %}
+
+            </h3>
+
+            <p>
+
+                {{ risk_prediction.assessed_count }} of
+                {{ risk_prediction.eligible_count }} eligible theory subjects assessed.
+
+                {% if risk_prediction.has_demo_data %}
+
+                    Includes demo data.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+
+        <!-- Risk Summary Cards -->
+
+        <div class="feedback-grid risk-summary-grid">
+
+            {% for level in ['Low', 'Medium', 'High'] %}
+
+                <div class="feedback-item risk-count-card risk-{{ level | lower }}">
+
+                    <h3>{{ level }} Risk</h3>
+
+                    <p class="feedback-count">
+
+                        {{ risk_prediction.counts[level] }}
+
+                    </p>
+
+                    <p class="stat-label">
+
+                        {% if level == 'High' %}
+
+                            Ask for support
+
+                        {% elif level == 'Medium' %}
+
+                            Practise more
+
+                        {% else %}
+
+                            Keep reviewing
+
+                        {% endif %}
+
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- Subject-wise Study Guidance -->
+
+        <div class="risk-chart">
+
+            <h3>Subject-wise Study Guidance</h3>
+
+            {% for item in risk_prediction.subjects | sort(attribute='risk_score', reverse=true) %}
+
+                <div class="risk-chart-row">
+
+                    <div class="risk-chart-label">
+
+                        <strong>
+
+                            {{ item.subject_name }}
+
+                            {% if item.is_demo %}
+
+                                <small>(Demo)</small>
+
+                            {% endif %}
+
+                        </strong>
+
+
+                        <div class="risk-chart-value">
+
+                            <span class="{{ 'status-inactive' if item.risk_level == 'High'
+                                           else 'status-pending' if item.risk_level == 'Medium'
+                                           else 'status-active' }}">
+
+                                {{ item.risk_level }} Risk
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <p class="stat-label">
+
+                        {% if item.risk_level == 'High' %}
+
+                            Talk to your teacher and make a revision plan.
+
+                        {% elif item.risk_level == 'Medium' %}
+
+                            Practise difficult topics and ask for help if needed.
+
+                        {% else %}
+
+                            Continue studying and revising regularly.
+
+                        {% endif %}
+
+                    </p>
+
+
+                    {% if item.retrospective %}
+
+                        <p class="stat-label">
+
+                            Final marks available.
+                            Refer to your actual result.
+
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+
+            <p class="stat-label">
+
+                Subjects without sufficient academic information
+                are not assessed.
+
+            </p>
+
+        </div>
+
+
+        <!-- Academic Support Recommendation -->
+
+        <div class="risk-recommendation">
+
+            <h3>Recommended Next Step</h3>
+
+            <p>{{ risk_prediction.recommendation }}</p>
+
+        </div>
+
+
+    {% else %}
+
+        <div class="risk-empty-state">
+
+            <h3>Study guidance not available yet</h3>
+
+            {% if risk_status == 'Model unavailable' %}
+
+                <p>
+                    The AI service is currently unavailable.
+                    Please check again later.
+                </p>
+
+            {% elif risk_status == 'No eligible theory subjects' %}
+
+                <p>
+                    No eligible theory subjects are available for assessment.
+                </p>
+
+            {% else %}
+
+                <p>
+                    Study guidance will appear when the required sessional
+                    marks and study information are available.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Short Visible Model Limitation -->
+
+    <p class="stat-label risk-model-notice">
+
+        Academic demonstration only. The AI uses mathematics records from
+        another dataset and has not been validated on Nalbari Polytechnic
+        students. These estimates are not official results or pass/fail
+        predictions for your semester. Use actual marks and faculty guidance.
+
+    </p>
+
+
+    <!-- Understanding the AI Guidance -->
+
+    <details class="risk-details">
+
+        <summary>How does this guidance work?</summary>
+
+        <div class="risk-details-content">
+
+            <p style="margin-bottom: 12px;">
+
+                The model uses your first and second sessional marks,
+                previous exam failures and recorded study-time category
+                to estimate subject-level academic risk.
+
+            </p>
+
+
+            <p class="stat-label">
+
+                Attendance and final marks are shown separately and are
+                not used by the model. Low, Medium and High are model risk
+                categories, not official grades. For completed subjects,
+                the estimates are retrospective.
+
+            </p>
+
+        </div>
+
+    </details>
+
+</section>
+
+{% endblock %}

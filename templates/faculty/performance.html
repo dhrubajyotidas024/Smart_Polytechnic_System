@@ -1,0 +1,500 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+Student Performance
+
+{% endblock %}
+
+
+{% block heading %}
+
+Student Performance
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Student Performance</h1>
+
+    <p>
+        {{ profile.department_name }}
+
+        {% if term %}
+
+            | Academic Year: {{ term.academic_year }}
+            | {{ term.term_kind }} Semester
+
+        {% endif %}
+    </p>
+
+</section>
+
+
+{% if term and (term.is_demo or (stats and stats.has_demo_data)) %}
+
+    <div class="admission-verification-notice">
+
+        Academic Notice: Attendance records for the current semester may include illustrative data.
+
+    </div>
+
+{% endif %}
+
+
+<!-- Subject Selection -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Select Subject</h2>
+
+        <p>
+            Review attendance, marks and support indicators
+            for your assigned students.
+        </p>
+
+    </div>
+
+
+    {% if not term %}
+
+        <p>No academic term is currently active.</p>
+
+    {% elif subjects %}
+
+        <form method="GET"
+              action="{{ url_for('faculty_performance') }}">
+
+            <div class="user-form-grid">
+
+                <div class="management-field">
+
+                    <label for="subject_id">
+
+                        Subject
+
+                    </label>
+
+                    <select id="subject_id"
+                            name="subject_id"
+                            required>
+
+                        <option value="">
+
+                            Select a subject
+
+                        </option>
+
+                        {% for semester, group in subjects | groupby('semester') %}
+
+                            <optgroup label="Semester {{ semester }}">
+
+                                {% for subject in group %}
+
+                                    <option value="{{ subject.subject_id }}"
+                                        {% if selected_subject and selected_subject.subject_id == subject.subject_id %}
+                                            selected
+                                        {% endif %}>
+
+                                        {{ subject.subject_code }} |
+                                        {{ subject.subject_name }}
+
+                                    </option>
+
+                                {% endfor %}
+
+                            </optgroup>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button type="submit"
+                        class="primary-button">
+
+                    View Performance
+
+                </button>
+
+            </div>
+
+        </form>
+
+    {% else %}
+
+        <p>
+            No subjects are assigned to you
+            in the current term.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+{% if selected_subject %}
+
+    {% if results %}
+
+        <!-- Class Performance Summary -->
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+
+                <p class="stat-label">Enrolled Students</p>
+
+                <h2 class="stat-value">
+
+                    {{ stats.student_count }}
+
+                </h2>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <p class="stat-label">Recorded Attendance</p>
+
+                <h2 class="stat-value">
+
+                    {{ (stats.attendance_percentage ~ '%') if stats.attendance_percentage is not none else 'N/A' }}
+
+                </h2>
+
+                <p class="stat-label">
+
+                    Across recorded student attendance entries
+
+                </p>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <p class="stat-label">Average Final Marks</p>
+
+                <h2 class="stat-value">
+
+                    {{ (stats.average_final_marks ~ '/100') if stats.average_final_marks is not none else 'N/A' }}
+
+                </h2>
+
+                <p class="stat-label">
+
+                    {{ stats.graded_count }} students graded
+
+                </p>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <p class="stat-label">High AI Risk Indicator</p>
+
+                <h2 class="stat-value">
+
+                    {{ stats.risk_counts.High if stats.assessed_count else 'N/A' }}
+
+                </h2>
+
+                <p class="stat-label">
+
+                    {{ stats.assessed_count }} students assessed
+
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Student-wise Performance -->
+
+        <section class="content-panel">
+
+            <div class="panel-heading">
+
+                <h2>{{ selected_subject.subject_name }}</h2>
+
+                <p>
+
+                    {{ selected_subject.subject_code }} |
+                    Semester {{ selected_subject.semester }}
+
+                </p>
+
+            </div>
+
+
+            <!-- AI Risk Summary -->
+
+            {% if stats.assessed_count %}
+
+                <div class="action-group"
+                     style="margin-bottom: 16px; flex-wrap: wrap;">
+
+                    <span class="status-active">
+
+                        Low: {{ stats.risk_counts.Low }}
+
+                    </span>
+
+
+                    <span class="status-pending">
+
+                        Medium: {{ stats.risk_counts.Medium }}
+
+                    </span>
+
+
+                    <span class="status-inactive">
+
+                        High: {{ stats.risk_counts.High }}
+
+                    </span>
+
+
+                    <span class="stat-label">
+
+                        Not assessed: {{ stats.not_assessed_count }}
+
+                    </span>
+
+                </div>
+
+            {% endif %}
+
+
+            <div class="table-wrapper">
+
+                <table class="data-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Roll No.</th>
+
+                            <th scope="col">Student Name</th>
+
+                            <th scope="col">Attendance</th>
+
+                            <th scope="col">G1 (20)</th>
+
+                            <th scope="col">G2 (20)</th>
+
+                            <th scope="col">Final Marks (100)</th>
+
+                            <th scope="col">AI Risk Indicator</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for student in results %}
+
+                            <tr>
+
+                                <td>
+
+                                    {{ student.roll_number }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ student.full_name }}
+
+                                </td>
+
+
+                                <!-- Attendance -->
+
+                                <td>
+
+                                    {% if student.attendance_percentage is not none %}
+
+                                        <strong>
+
+                                            {{ student.attendance_percentage }}%
+
+                                        </strong>
+
+                                        <p class="stat-label">
+
+                                            {{ student.present_classes }}/{{ student.total_classes }} attended
+
+                                        </p>
+
+                                    {% else %}
+
+                                        No records
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <!-- First Sessional Marks -->
+
+                                <td>
+
+                                    {{ student.G1 if student.G1 is not none else '—' }}
+
+                                </td>
+
+
+                                <!-- Second Sessional Marks -->
+
+                                <td>
+
+                                    {{ student.G2 if student.G2 is not none else '—' }}
+
+                                </td>
+
+
+                                <!-- Final Examination Marks -->
+
+                                <td>
+
+                                    {{ student.final_marks if student.final_marks is not none else '—' }}
+
+                                </td>
+
+
+                                <!-- Academic Risk Indicator -->
+
+                                <td>
+
+                                    {% if student.risk_level %}
+
+                                        <span class="{{ 'status-inactive' if student.risk_level == 'High'
+                                                       else 'status-pending' if student.risk_level == 'Medium'
+                                                       else 'status-active' }}">
+
+                                            {{ student.risk_level }}
+
+                                        </span>
+
+                                        <p class="stat-label">
+
+                                            Model score: {{ student.risk_score }}%
+
+                                            {% if student.risk_retrospective %}
+
+                                                | Final marks recorded
+
+                                            {% endif %}
+
+                                        </p>
+
+                                    {% else %}
+
+                                        <span class="stat-label">
+
+                                            Not assessed
+
+                                        </span>
+
+                                        <p class="stat-label">
+
+                                            {{ student.risk_status }}
+
+                                        </p>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <p class="stat-label"
+               style="margin-top: 16px;">
+
+                Dashes indicate unrecorded marks, not zero marks.
+
+            </p>
+
+
+            <!-- AI Model Information -->
+
+            <div class="admission-verification-notice"
+                 style="margin-top: 16px; margin-bottom: 0;">
+
+                AI scores are demonstration-only subject-level support
+                indicators trained on UCI mathematics grades, not validated
+                on Nalbari Polytechnic students.
+
+                They use G1, G2, previous failures and study-time category,
+                not attendance or final marks.
+
+                Completed subjects have retrospective estimates.
+
+                Do not use these scores as official results,
+                semester-failure probabilities or automatic decisions
+                about students.
+
+            </div>
+
+        </section>
+
+    {% else %}
+
+        <section class="content-panel">
+
+            <div class="panel-heading">
+
+                <h2>{{ selected_subject.subject_name }}</h2>
+
+                <p>
+
+                    {{ selected_subject.subject_code }} |
+                    Semester {{ selected_subject.semester }}
+
+                </p>
+
+            </div>
+
+            <p>
+                No students enrolled in this subject
+                for the current academic term.
+            </p>
+
+        </section>
+
+    {% endif %}
+
+{% endif %}
+
+
+{% endblock %}

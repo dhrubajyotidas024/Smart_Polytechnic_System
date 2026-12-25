@@ -1,0 +1,26 @@
+{
+    "model": "Logistic Regression",
+    "task": "Student Feedback Sentiment Analysis",
+    "dataset": "Student_Feedback.csv",
+    "feature_extraction": "Word + character TF-IDF",
+    "selection_metric": "0.5 * macro F1 + 0.5 * Neutral F1",
+    "evaluation_note": "Original test split reused for comparison; fresh validation data is still needed.",
+    "language": "English",
+    "classes": [
+        "Negative",
+        "Neutral",
+        "Positive"
+    ],
+    "sklearn_version": "1.8.0",
+    "numpy_version": "2.3.2",
+    "joblib_version": "1.5.3",
+    "test_metrics": {
+        "Accuracy": 0.6713615023474179,
+        "Macro Precision": 0.5817627990163201,
+        "Macro Recall": 0.5946695874406718,
+        "Macro F1 Score": 0.5823501423501424,
+        "Neutral Precision": 0.26666666666666666,
+        "Neutral Recall": 0.4,
+        "Neutral F1 Score": 0.32
+    }
+}

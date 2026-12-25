@@ -1,0 +1,20 @@
+{
+    "model": "Random Forest",
+    "prediction_stage": "Later Stage",
+    "features": [
+        "G1",
+        "G2",
+        "failures",
+        "studytime"
+    ],
+    "risk_thresholds": {
+        "medium": 0.3,
+        "high": 0.7
+    },
+    "training_dataset": "UCI Student Mathematics",
+    "target": "G3 below 10",
+    "sklearn_version": "1.8.0",
+    "numpy_version": "2.3.2",
+    "joblib_version": "1.5.3",
+    "shap_version": "0.52.0"
+}

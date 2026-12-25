@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admission Access | Nalbari Polytechnic</title>
+
+    <link rel="icon"
+          href="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admission.css') }}">
+
+</head>
+
+<body>
+
+    <header class="admission-header">
+
+        <div class="institute-brand">
+
+            <img src="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}"
+                 alt="Nalbari Polytechnic Logo">
+
+            <div>
+
+                <h2>Nalbari Polytechnic</h2>
+
+                <p>Online Admission Portal</p>
+
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('login') }}"
+           class="back-link">
+
+            Back to Login
+
+        </a>
+
+    </header>
+
+
+    <main class="admission-container"
+          style="max-width: 700px;">
+
+        <div class="demo-notice">
+
+            Academic project demonstration only.
+            All fees and payments are simulated.
+            No actual money is processed.
+
+        </div>
+
+
+        <!-- Flask Messages -->
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+
+            <div class="notice {{ category }}" role="status">
+
+                {{ message }}
+
+            </div>
+
+        {% endfor %}
+
+
+        {% if application %}
+
+        <!-- ==============================================
+             APPLICANT DASHBOARD
+             ============================================== -->
+
+        <section class="admission-banner">
+
+            <h1>Welcome, {{ application.full_name }}</h1>
+
+            <p>
+
+                Track your admission application.
+
+            </p>
+
+        </section>
+
+
+        <!-- Application Status -->
+
+        <section class="form-section">
+
+            <h2>Application Status</h2>
+
+            <p>
+
+                <strong>Application Reference:</strong>
+
+                <span style="overflow-wrap: anywhere;">
+
+                    {{ application.application_reference }}
+
+                </span>
+
+            </p>
+
+
+            <p>
+
+                <strong>Programme:</strong>
+
+                {{ application.department_name }}
+
+            </p>
+
+
+            <p>
+
+                <strong>Email Verification:</strong>
+
+                Verified
+
+            </p>
+
+
+            <p>
+
+                <strong>Application Status:</strong>
+
+                {{ application.application_status | capitalize }}
+
+            </p>
+
+
+            <!-- ==============================================
+                 SIMULATED PAYMENT ACKNOWLEDGEMENT
+                 ============================================== -->
+
+            <div class="payment-summary">
+
+                <h3 class="section-subheading">
+
+                    Simulated Payment Acknowledgement
+
+                </h3>
+
+
+                <dl class="fee-details">
+
+                    <div class="fee-row">
+
+                        <dt>Academic Year</dt>
+
+                        <dd>First Year</dd>
+
+                    </div>
+
+
+                    <div class="fee-row">
+
+                        <dt>Annual Demonstration Fee</dt>
+
+                        <dd>
+
+                            {% if application.demo_fee_amount is not none %}
+
+                                ₹{{ "{:,.2f}".format(application.demo_fee_amount) }}
+
+                            {% else %}
+
+                                Not assigned
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+
+                    <div class="fee-row">
+
+                        <dt>Payment Status</dt>
+
+                        <dd>
+
+                            {% if application.payment_status == "paid" %}
+
+                                Paid (Simulation)
+
+                            {% elif application.payment_status == "reversed" %}
+
+                                Reversed (Simulation)
+
+                            {% elif application.payment_status == "unpaid" %}
+
+                                Unpaid
+
+                            {% else %}
+
+                                {{ application.payment_status | capitalize }}
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+
+                    {% if application.payment_reference %}
+
+                        <div class="fee-row">
+
+                            <dt>Payment Reference</dt>
+
+                            <dd>
+
+                                {{ application.payment_reference }}
+
+                            </dd>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    {% if application.paid_at %}
+
+                        <div class="fee-row">
+
+                            <dt>Original Payment Recorded (UTC)</dt>
+
+                            <dd>
+
+                                {{ application.paid_at }}
+
+                            </dd>
+
+                        </div>
+
+                    {% endif %}
+
+                </dl>
+
+            </div>
+
+
+            <!-- ==============================================
+                 PENDING APPLICATION
+                 ============================================== -->
+
+            {% if application.application_status == "pending" %}
+
+
+                {% if application.payment_status == "paid" %}
+
+                    <div class="notice success">
+
+                        Your application and simulated fee payment have
+                        been submitted successfully.
+
+                        No further payment is required at this stage.
+
+                    </div>
+
+                {% endif %}
+
+
+                <div class="demo-notice">
+
+                    Your application is awaiting administrator review.
+
+                    Admission is not confirmed until the administrator
+                    verifies your submitted details and documents.
+
+                </div>
+
+
+            <!-- ==============================================
+                 APPROVED APPLICATION - EARLIER WORKFLOW
+                 ============================================== -->
+
+            {% elif application.application_status == "approved" %}
+
+                <div class="notice success">
+
+                    Your admission application has been approved!
+
+                </div>
+
+
+                {% if application.payment_status == "unpaid" %}
+
+
+                    {% if application.demo_fee_amount is not none
+                          and application.demo_fee_amount > 0 %}
+
+                        <h2>Complete Admission Fee Payment</h2>
+
+                        <p class="section-description">
+
+                            Your earlier application was approved before
+                            payment.
+
+                            Complete the simulated annual fee payment
+                            to confirm your admission.
+
+                        </p>
+
+
+                        <p style="font-size: 28px;
+                                  color: #145343;
+                                  font-weight: 700;">
+
+                            ₹{{ "{:,.2f}".format(application.demo_fee_amount) }}
+
+                        </p>
+
+
+                        <div class="demo-notice">
+
+                            This is a simulated payment.
+                            No actual money will be deducted.
+
+                        </div>
+
+
+                        <form method="POST"
+                              action="{{ url_for('admission_payment') }}"
+                              onsubmit="return confirm('Confirm simulated admission fee payment?');">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+
+                            <button type="submit"
+                                    name="action"
+                                    value="pay"
+                                    class="submit-button">
+
+                                Complete Demo Payment
+
+                            </button>
+
+                        </form>
+
+
+                    {% else %}
+
+                        <div class="demo-notice">
+
+                            The annual fee has not been assigned yet.
+
+                            Please contact the administrator.
+
+                        </div>
+
+                    {% endif %}
+
+
+                {% elif application.payment_status == "paid" %}
+
+                    <div class="demo-notice">
+
+                        Your simulated payment is already recorded.
+
+                        Do not pay again.
+
+                        If your admission remains unconfirmed,
+                        contact the administrator.
+
+                    </div>
+
+
+                {% else %}
+
+                    <div class="demo-notice">
+
+                        Your payment record requires administrator review.
+
+                    </div>
+
+                {% endif %}
+
+
+            <!-- ==============================================
+                 CONFIRMED ADMISSION
+                 ============================================== -->
+
+            {% elif application.application_status == "confirmed" %}
+
+                <div class="notice success">
+
+                    <h2>Admission Confirmed!</h2>
+
+
+                    <p>
+
+                        <strong>Admission Number:</strong>
+
+                        {{ application.admission_number or 'Not available' }}
+
+                    </p>
+
+
+                    <p>
+
+                        Your application has been reviewed and
+                        your admission has been confirmed.
+
+                    </p>
+
+
+                    {% if application.payment_status == "paid" %}
+
+                        <p>
+
+                            Check your registered email for your
+                            unique admission access code.
+
+                            This code is used to request your academic
+                            portal account, not as a login password.
+
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+
+                {% if application.payment_status == "paid" %}
+
+                    <p class="section-description">
+
+                        If you have not received your access code,
+                        or your unused code has expired, you can
+                        request a new one below.
+
+                        If your academic account is already activated,
+                        sign in from the login page instead.
+
+                    </p>
+
+
+                    <!-- Resend Access Code -->
+
+                    <form method="POST"
+                          action="{{ url_for('admission_payment') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+
+                        <button type="submit"
+                                name="action"
+                                value="resend"
+                                class="submit-button">
+
+                            Resend Access Code
+
+                        </button>
+
+                    </form>
+
+
+                {% else %}
+
+                    <div class="demo-notice">
+
+                        Your payment record requires administrator review.
+
+                    </div>
+
+                {% endif %}
+
+
+            <!-- ==============================================
+                 REJECTED APPLICATION
+                 ============================================== -->
+
+            {% elif application.application_status == "rejected" %}
+
+                <div class="notice error">
+
+                    Your admission application was rejected.
+
+
+                    {% if application.remarks %}
+
+                        <p>
+
+                            <strong>Reason:</strong>
+
+                            {{ application.remarks }}
+
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+
+                {% if application.payment_status == "reversed" %}
+
+                    <div class="demo-notice">
+
+                        Your simulated payment has been reversed.
+
+                        No real payment or refund has been processed.
+
+                    </div>
+
+                {% endif %}
+
+
+            {% else %}
+
+                <div class="demo-notice">
+
+                    The application status is unavailable.
+
+                    Please contact the administrator.
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- Refresh Application Status -->
+
+            <div class="form-actions">
+
+                <a href="{{ url_for('admission_status') }}"
+                   class="cancel-link">
+
+                    Refresh Status
+
+                </a>
+
+            </div>
+
+        </section>
+
+
+        {% else %}
+
+
+        <!-- ==============================================
+             EMAIL VERIFICATION FOR APPLICATION TRACKING
+             ============================================== -->
+
+        <section class="admission-banner">
+
+            <h1>Verify Your Email</h1>
+
+            <p>
+
+                Access your admission application securely.
+
+            </p>
+
+        </section>
+
+
+        <section class="form-section">
+
+            <p class="section-description">
+
+                Enter your application reference and registered
+                email address to track your submitted application.
+
+            </p>
+
+
+            <form method="POST"
+                  action="{{ url_for('admission_access') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+
+                <!-- Application Reference -->
+
+                <div class="form-field">
+
+                    <label for="reference">
+
+                        Application Reference
+
+                    </label>
+
+                    <input type="text"
+                           id="reference"
+                           name="reference"
+                           maxlength="32"
+                           value="{{ reference }}"
+                           placeholder="Enter application reference"
+                           required>
+
+                </div>
+
+
+                <!-- Registered Email -->
+
+                <div class="form-field"
+                     style="margin-top: 20px;">
+
+                    <label for="email">
+
+                        Registered Email Address
+
+                    </label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           maxlength="254"
+                           value="{{ email }}"
+                           placeholder="Enter your registered email"
+                           required>
+
+                </div>
+
+
+                <!-- Send OTP -->
+
+                <div class="form-actions"
+                     style="justify-content: flex-start;">
+
+                    <button type="submit"
+                            name="action"
+                            value="send"
+                            class="submit-button">
+
+                        Send Verification OTP
+
+                    </button>
+
+                </div>
+
+
+                <!-- OTP Verification -->
+
+                <div class="form-field"
+                     style="margin-top: 25px;">
+
+                    <label for="otp">
+
+                        Enter Six-Digit OTP
+
+                    </label>
+
+                    <input type="text"
+                           id="otp"
+                           name="otp"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           maxlength="6"
+                           placeholder="Enter OTP">
+
+                </div>
+
+
+                <p class="section-description">
+
+                    The verification code expires after 10 minutes.
+
+                    Wait 60 seconds before requesting another code.
+
+                </p>
+
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            name="action"
+                            value="verify"
+                            class="submit-button">
+
+                        Verify &amp; Continue
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        {% endif %}
+
+    </main>
+
+
+    <footer>
+
+        Smart Polytechnic Management &amp;
+        AI Decision Support System
+
+    </footer>
+
+</body>
+
+</html>

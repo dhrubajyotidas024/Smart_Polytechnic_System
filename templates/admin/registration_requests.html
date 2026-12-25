@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}Account Requests{% endblock %}
+
+{% block heading %}Account Requests{% endblock %}
+
+{% block content %}
+
+
+<!-- Welcome Banner -->
+
+<section class="welcome-banner">
+
+    <h1>Account Requests</h1>
+
+    <p>
+
+        Review registration requests from verified
+        students and faculty members.
+
+    </p>
+
+</section>
+
+
+<!-- Flask Messages -->
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}" role="status">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+<section class="content-panel">
+
+    <div class="management-toolbar">
+
+        <div class="panel-heading">
+
+            <h2>Registration Requests</h2>
+
+            <p>
+
+                {{ account_requests | length }} matching requests
+
+            </p>
+
+        </div>
+
+
+        <div class="action-group">
+
+            <a href="{{ url_for('manage_verified_members') }}"
+               class="secondary-button">
+
+                Verified Members
+
+            </a>
+
+            <a href="{{ url_for('faculty_onboarding') }}"
+               class="primary-button">
+
+                + Invite Faculty
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- Request Status Filter -->
+
+    <form method="GET"
+          action="{{ url_for('manage_account_requests') }}"
+          class="filter-form">
+
+        <select name="status"
+                aria-label="Filter account requests">
+
+            {% for status in [
+                'all',
+                'pending',
+                'approved',
+                'rejected',
+                'activated'
+            ] %}
+
+                <option value="{{ status }}"
+                    {% if status_filter == status %}selected{% endif %}>
+
+                    {{ status | capitalize }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <button type="submit"
+                class="primary-button">
+
+            Filter
+
+        </button>
+
+    </form>
+
+
+    <!-- Registration Requests Table -->
+
+    <div class="table-wrapper user-table-scroll">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th scope="col">Full Name</th>
+                    <th scope="col">Institutional ID</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Registered Email</th>
+                    <th scope="col">Email Verification</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Username</th>
+                    <th scope="col">Requested At</th>
+                    <th scope="col">Actions</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for account in account_requests %}
+
+                    <tr>
+
+                        <td>{{ account.full_name }}</td>
+
+                        <td>{{ account.institution_id }}</td>
+
+                        <td>{{ account.member_role | capitalize }}</td>
+
+                        <td>{{ account.department_name }}</td>
+
+                        <td style="overflow-wrap: anywhere;">
+
+                            {{ account.requested_email }}
+
+                        </td>
+
+
+                        <!-- Email Verification -->
+
+                        <td>
+
+                            {% if account.email_verified_at %}
+
+                                <span class="status-active">
+
+                                    Verified
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-pending">
+
+                                    Not Verified
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Registration Request Status -->
+
+                        <td>
+
+                            {% if account.status == 'activated' %}
+
+                                <span class="status-active">
+
+                                    Activated
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-{{ account.status }}">
+
+                                    {{ account.status | capitalize }}
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Generated Username -->
+
+                        <td>
+
+                            {{ account.activated_username or '—' }}
+
+                        </td>
+
+
+                        <!-- Request Date -->
+
+                        <td>
+
+                            {{ account.requested_at }}
+
+                        </td>
+
+
+                        <!-- Administrator Actions -->
+
+                        <td>
+
+                            {% if account.status == 'pending'
+                                  and account.user_id is none %}
+
+                                <form method="POST"
+                                      action="{{ url_for(
+                                          'review_account_request',
+                                          request_id=account.request_id
+                                      ) }}"
+                                      class="action-group">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+
+                                    <!-- Approve Registration -->
+
+                                    <button type="submit"
+                                            name="decision"
+                                            value="approve"
+                                            class="primary-button"
+                                            {% if not account.email_verified_at %}
+                                                disabled
+                                            {% endif %}>
+
+                                        Approve
+
+                                    </button>
+
+
+                                    <!-- Reject Registration -->
+
+                                    <button type="submit"
+                                            name="decision"
+                                            value="reject"
+                                            class="reject-button">
+
+                                        Reject
+
+                                    </button>
+
+                                </form>
+
+
+                            <!-- Reconsider Rejected Request -->
+
+                            {% elif account.status == 'rejected'
+                                    and account.user_id is none
+                                    and account.email_verified_at %}
+
+                                <form method="POST"
+                                      action="{{ url_for(
+                                          'review_account_request',
+                                          request_id=account.request_id
+                                      ) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+
+                                    <button type="submit"
+                                            name="decision"
+                                            value="approve"
+                                            class="secondary-button">
+
+                                        Reconsider &amp; Approve
+
+                                    </button>
+
+                                </form>
+
+
+                            <!-- Approved Request -->
+
+                            {% elif account.status == 'approved' %}
+
+                                Awaiting activation
+
+
+                            <!-- Activated Account -->
+
+                            {% elif account.status == 'activated' %}
+
+                                Account created
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="10">
+
+                            No registration requests found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

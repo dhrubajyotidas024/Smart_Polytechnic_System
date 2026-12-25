@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Edit User{% endblock %}
+
+{% block heading %}Edit {{ account.role | capitalize }}{% endblock %}
+
+{% block content %}
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Edit {{ account.role | capitalize }} Account</h2>
+
+        <p>Update personal details and account access.</p>
+
+    </div>
+
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+
+        <div class="form-notice {{ category }}">
+
+            {{ message }}
+
+        </div>
+
+    {% endfor %}
+
+
+    <form method="POST"
+          action="{{ url_for('edit_user', user_id=account.user_id) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+
+        <div class="user-form-grid">
+
+            <!-- Full Name -->
+
+            <div class="management-field">
+
+                <label for="full_name">Full Name</label>
+
+                <input type="text"
+                       id="full_name"
+                       name="full_name"
+                       value="{{ account.full_name }}"
+                       maxlength="100"
+                       required>
+
+            </div>
+
+
+            <!-- Username -->
+
+            <div class="management-field">
+
+                <label for="username">Username</label>
+
+                <input type="text"
+                       id="username"
+                       name="username"
+                       value="{{ account.username }}"
+                       minlength="3"
+                       maxlength="100"
+                       required>
+
+            </div>
+
+
+            <!-- Institutional ID -->
+
+            <div class="management-field">
+
+                <label for="institution_id">
+
+                    {{ 'Roll Number' if account.role == 'student' else 'Employee ID' }}
+
+                </label>
+
+                <input type="text"
+                       id="institution_id"
+                       value="{{ account.institution_id }}"
+                       readonly>
+
+            </div>
+
+
+            <!-- Department -->
+
+            <div class="management-field">
+
+                <label for="department">Department</label>
+
+                <input type="text"
+                       id="department"
+                       value="{{ account.department_name }}"
+                       readonly>
+
+            </div>
+
+
+            {% if account.role == 'student' %}
+
+                <!-- Student Semester -->
+
+                <div class="management-field">
+
+                    <label for="semester">Semester</label>
+
+                    <input type="text"
+                           id="semester"
+                           value="Semester {{ account.semester }}"
+                           readonly>
+
+                </div>
+
+            {% else %}
+
+                <!-- Faculty Designation -->
+
+                <div class="management-field">
+
+                    <label for="designation">Designation</label>
+
+                    <input type="text"
+                           id="designation"
+                           name="designation"
+                           value="{{ account.designation or '' }}"
+                           maxlength="100"
+                           required>
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- Registered Email -->
+
+            <div class="management-field">
+
+                <label for="email">Registered Email</label>
+
+                <input type="text"
+                       id="email"
+                       value="{{ account.email or 'Not registered' }}"
+                       readonly>
+
+            </div>
+
+
+            <!-- Account Status -->
+
+            <div class="management-field">
+
+                <label for="is_active">Account Status</label>
+
+                <select id="is_active"
+                        name="is_active"
+                        required>
+
+                    <option value="1"
+                        {% if account.is_active %}selected{% endif %}>
+
+                        Active
+
+                    </option>
+
+                    <option value="0"
+                        {% if not account.is_active %}selected{% endif %}>
+
+                        Inactive
+
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <p class="stat-label" style="margin-top: 16px;">
+
+            Changing the username or account status ends
+            existing login sessions.
+
+            An inactive account cannot sign in.
+
+        </p>
+
+
+        <!-- Form Actions -->
+
+        <div class="action-group form-actions">
+
+            <button type="submit"
+                    class="primary-button">
+
+                Save Changes
+
+            </button>
+
+            <a href="{{ url_for('manage_users') }}"
+               class="secondary-button">
+
+                Cancel
+
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

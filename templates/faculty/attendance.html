@@ -1,0 +1,695 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Management{% endblock %}
+
+{% block heading %}Attendance Management{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Attendance Management</h1>
+
+    <p>{{ profile.department_name }}</p>
+
+    {% if term %}
+
+        <p>
+            Academic Year: {{ term.academic_year }} |
+            {{ term.term_kind }} Semester
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Flash Messages -->
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}" role="status">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+{% if term and term.is_demo %}
+
+    <div class="admission-verification-notice">
+
+        Academic Notice: Attendance records for the current semester may include illustrative data.
+
+    </div>
+
+{% endif %}
+
+
+<!-- Class Selection -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Select Class</h2>
+
+        <p>
+            Choose an assigned teaching subject, class date and period.
+        </p>
+
+    </div>
+
+
+    {% if term and subjects %}
+
+        <form method="GET"
+              action="{{ url_for('faculty_attendance') }}">
+
+            <div class="user-form-grid" style="margin-top: 0;">
+
+
+                <!-- Subject Selection -->
+
+                <div class="management-field">
+
+                    <label for="subject_id">Subject</label>
+
+                    <select id="subject_id"
+                            name="subject_id"
+                            required>
+
+                        <option value="">Select a subject</option>
+
+                        {% for subject in subjects %}
+
+                            <option value="{{ subject.subject_id }}"
+                                    {% if selected_subject_id == subject.subject_id %}
+                                        selected
+                                    {% endif %}>
+
+                                Semester {{ subject.semester }} |
+                                {{ subject.subject_name }}
+                                ({{ subject.subject_code }})
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <!-- Class Date -->
+
+                <div class="management-field">
+
+                    <label for="class_date">Class Date</label>
+
+                    <input type="date"
+                           id="class_date"
+                           name="class_date"
+                           value="{{ class_date }}"
+                           max="{{ max_date }}"
+                           required>
+
+                </div>
+
+
+                <!-- Class Period -->
+
+                <div class="management-field">
+
+                    <label for="period_no">Period</label>
+
+                    <select id="period_no"
+                            name="period_no"
+                            required>
+
+                        {% for period in range(1, 13) %}
+
+                            <option value="{{ period }}"
+                                    {% if period == period_no %}
+                                        selected
+                                    {% endif %}>
+
+                                Period {{ period }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Load Students
+
+                </button>
+
+            </div>
+
+        </form>
+
+    {% else %}
+
+        <p>
+
+            {% if not term %}
+
+                No academic term is currently active.
+
+            {% else %}
+
+                No teaching subjects are assigned to you in this cycle.
+
+            {% endif %}
+
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+{% if selected_subject %}
+
+    <!-- Attendance Roster -->
+
+    <section class="content-panel">
+
+        <div class="panel-heading">
+
+            <h2>{{ selected_subject.subject_name }}</h2>
+
+            <p>
+                {{ selected_subject.subject_code }} |
+                Semester {{ selected_subject.semester }} |
+                {{ class_date }} |
+                Period {{ period_no }}
+            </p>
+
+        </div>
+
+
+        <!-- Previously Recorded Attendance -->
+
+        {% if readonly %}
+
+            <div class="admission-verification-notice">
+
+                {% if class_record and class_record.is_finalized %}
+
+                    This session has been finalized. Its recorded
+                    attendance is available for viewing only.
+
+                {% else %}
+
+                    This session is protected and cannot be edited here.
+
+                {% endif %}
+
+
+            </div>
+
+
+            {% if recorded %}
+
+                <p style="margin-bottom: 16px;">
+
+                    <strong>{{ recorded | length }}</strong> recorded |
+
+                    <strong>
+                        {{ recorded | selectattr('status', 'equalto', 'Present') | list | length }}
+                    </strong> present |
+
+                    <strong>
+                        {{ recorded | selectattr('status', 'equalto', 'Absent') | list | length }}
+                    </strong> absent
+
+                </p>
+
+
+                <div class="table-wrapper">
+
+                    <table class="data-table">
+
+                        <thead>
+
+                            <tr>
+                                <th scope="col">Roll No.</th>
+                                <th scope="col">Student Name</th>
+                                <th scope="col">Attendance</th>
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for student in recorded %}
+
+                                <tr>
+
+                                    <td>{{ student.roll_number }}</td>
+
+                                    <td>{{ student.full_name }}</td>
+
+                                    <td>
+
+                                        <span class="{{ 'status-active' if student.status == 'Present' else 'status-inactive' }}">
+
+                                            {{ student.status }}
+
+                                        </span>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <p>
+                    No attendance entries were recorded for this session.
+                </p>
+
+            {% endif %}
+
+
+        <!-- Record New Attendance -->
+
+        {% elif roster %}
+
+            <form id="attendanceForm"
+                  method="POST"
+                  action="{{ url_for('faculty_attendance') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="term_id"
+                       value="{{ term.term_id }}">
+
+                <input type="hidden"
+                       name="subject_id"
+                       value="{{ selected_subject.subject_id }}">
+
+                <input type="hidden"
+                       name="class_date"
+                       value="{{ class_date }}">
+
+                <input type="hidden"
+                       name="period_no"
+                       value="{{ period_no }}">
+
+
+                <p style="margin-bottom: 12px;">
+
+                    {{ roster | length }} students eligible on this class date.
+                    Mark every student before saving.
+
+                </p>
+
+
+                <!-- Bulk Attendance Controls -->
+
+                <div id="attendanceBulkControls" hidden>
+
+                    <div class="action-group"
+                         style="margin-bottom: 12px;">
+
+                        <button type="button"
+                                class="secondary-button"
+                                id="markAllPresent">
+
+                            Mark all Present
+
+                        </button>
+
+
+                        <button type="button"
+                                class="secondary-button"
+                                id="clearAttendance">
+
+                            Clear selections
+
+                        </button>
+
+                    </div>
+
+
+                    <p id="attendanceSummary"
+                       class="stat-label"
+                       aria-live="polite"
+                       style="margin-bottom: 16px;">
+                    </p>
+
+                </div>
+
+
+                <!-- Student Attendance Table -->
+
+                <div class="table-wrapper">
+
+                    <table class="data-table">
+
+                        <thead>
+
+                            <tr>
+                                <th scope="col">Roll No.</th>
+                                <th scope="col">Student Name</th>
+                                <th scope="col">Attendance Status</th>
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for student in roster %}
+
+                                <tr>
+
+                                    <td>{{ student.roll_number }}</td>
+
+                                    <td>{{ student.full_name }}</td>
+
+                                    <td>
+
+                                        <div class="action-group">
+
+                                            <!-- Present -->
+
+                                            <label style="cursor: pointer;">
+
+                                                <input type="radio"
+                                                       name="status_{{ student.student_id }}"
+                                                       value="Present"
+                                                       aria-label="{{ student.full_name }} — Present"
+                                                       style="accent-color: var(--primary);"
+                                                       {% if recorded_status.get(student.student_id) == 'Present' %}
+                                                           checked
+                                                       {% endif %}
+                                                       required>
+
+                                                <span class="status-active">
+                                                    Present
+                                                </span>
+
+                                            </label>
+
+
+                                            <!-- Absent -->
+
+                                            <label style="cursor: pointer;">
+
+                                                <input type="radio"
+                                                       name="status_{{ student.student_id }}"
+                                                       value="Absent"
+                                                       aria-label="{{ student.full_name }} — Absent"
+                                                       style="accent-color: #b91c1c;"
+                                                       {% if recorded_status.get(student.student_id) == 'Absent' %}
+                                                           checked
+                                                       {% endif %}
+                                                       required>
+
+                                                <span class="status-inactive">
+                                                    Absent
+                                                </span>
+
+                                            </label>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- Attendance Confirmation -->
+
+                <label class="verification-checkbox">
+
+                    <input type="checkbox"
+                           name="confirm_attendance"
+                           value="yes"
+                           required>
+
+                    I have verified this class's attendance.
+                    I understand that finalized records cannot
+                    be changed on this page.
+
+                </label>
+
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            class="primary-button">
+
+                        Save and Finalize Attendance
+
+                    </button>
+
+                </div>
+
+            </form>
+
+
+        {% else %}
+
+            <p>
+                No students were enrolled in this subject
+                on the selected class date.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+{% endif %}
+
+
+<!-- Recent Attendance Sessions -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Recent Attendance Sessions</h2>
+
+        <p>
+            Your 20 most recent recorded classes in this academic term.
+        </p>
+
+    </div>
+
+
+    {% if recent_sessions %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Class Date</th>
+                        <th scope="col">Period</th>
+                        <th scope="col">Subject</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Action</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for record in recent_sessions %}
+
+                        <tr>
+
+                            <td>{{ record.class_date }}</td>
+
+                            <td>{{ record.period_no }}</td>
+
+                            <td>{{ record.subject_name }}</td>
+
+                            <td>
+
+                                {% if record.is_finalized %}
+
+                                    <span class="status-active">
+                                        Finalized
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-pending">
+                                        Pending
+                                    </span>
+
+                                {% endif %}
+
+
+                            </td>
+
+
+                            <td>
+
+                                <a href="{{ url_for('faculty_attendance',
+                                                    subject_id=record.subject_id,
+                                                    class_date=record.class_date,
+                                                    period_no=record.period_no) }}"
+                                   class="secondary-button">
+
+                                    View
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>No class sessions have been recorded yet.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Attendance JavaScript -->
+
+<script>
+
+    (() => {
+
+        const form = document.getElementById("attendanceForm");
+
+        if (!form) return;
+
+
+        const statuses = Array.from(
+            form.querySelectorAll('input[type="radio"]')
+        );
+
+        const total = new Set(
+            statuses.map(input => input.name)
+        ).size;
+
+        const summary = document.getElementById(
+            "attendanceSummary"
+        );
+
+
+        function updateSummary() {
+
+            const present = statuses.filter(
+                input => input.checked && input.value === "Present"
+            ).length;
+
+            const absent = statuses.filter(
+                input => input.checked && input.value === "Absent"
+            ).length;
+
+
+            summary.textContent =
+                present + " present | " +
+                absent + " absent | " +
+                (total - present - absent) + " unmarked";
+
+        }
+
+
+        document.getElementById(
+            "attendanceBulkControls"
+        ).hidden = false;
+
+
+        document.getElementById(
+            "markAllPresent"
+        ).addEventListener("click", () => {
+
+            statuses.forEach(input => {
+
+                input.checked = input.value === "Present";
+
+            });
+
+            updateSummary();
+
+        });
+
+
+        document.getElementById(
+            "clearAttendance"
+        ).addEventListener("click", () => {
+
+            statuses.forEach(input => {
+
+                input.checked = false;
+
+            });
+
+            updateSummary();
+
+        });
+
+
+        statuses.forEach(input => {
+
+            input.addEventListener("change", updateSummary);
+
+        });
+
+
+        updateSummary();
+
+    })();
+
+</script>
+
+
+{% endblock %}

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}Dashboard{% endblock %}
+        | Nalbari Polytechnic
+    </title>
+
+    <link rel="icon"
+          href="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/tailwind.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/dashboard.js') }}">
+    </script>
+
+</head>
+
+<body>
+
+    {% set role_name = "Administrator" if role == "admin"
+        else role | capitalize %}
+
+    <div class="dashboard-app">
+
+        <!-- Mobile Sidebar Overlay -->
+
+        <div id="sidebarOverlay"
+             class="sidebar-overlay">
+        </div>
+
+
+        <!-- Sidebar -->
+
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-brand">
+
+                <img
+                    src="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}"
+                    alt="Nalbari Polytechnic Logo">
+
+                <div>
+
+                    <h2>Nalbari Polytechnic</h2>
+
+                    <p>Smart Academic System</p>
+
+                </div>
+
+            </div>
+
+
+            <div class="sidebar-role">
+
+                {{ role_name }} Portal
+
+            </div>
+
+
+            <!-- Sidebar Navigation -->
+
+            <nav class="sidebar-navigation"
+                 {% if role == "admin" %}
+                     data-notification-url="{{ url_for('admin_notification_counts') }}"
+                 {% endif %}>
+
+                <p class="navigation-title">
+                    MAIN MENU
+                </p>
+
+                <a href="{{ url_for('dashboard', role=role) }}"
+                   class="nav-link">
+
+                    Dashboard
+
+                </a>
+
+
+                {% if role == "admin" %}
+
+                    <a href="{{ url_for('manage_users') }}"
+                       class="nav-link">
+
+                        User Management
+
+                    </a>
+
+                    <a href="{{ url_for('manage_verified_members') }}"
+                        class="nav-link">
+
+                        Verified Members
+
+                    </a>
+
+
+                    <a href="{{ url_for('manage_academics') }}"
+                       class="nav-link">
+
+                        Academic Management
+
+                    </a>
+
+
+                    <a href="{{ url_for('manage_subject_allocations') }}"
+                       class="nav-link">
+
+                        Subject Allocation
+
+                    </a>
+
+
+                    <a href="{{ url_for('manage_admissions') }}"
+                       class="nav-link notification-link">
+
+                        Admission Management
+
+                        <span id="admissionNotificationBadge"
+                              class="notification-badge"
+                              data-notification-key="pending_admissions"
+                              hidden>
+                        </span>
+
+                    </a>
+
+
+                    <a href="{{ url_for('manage_account_requests') }}"
+                       class="nav-link notification-link">
+
+                        Account Requests
+
+                        <span id="accountRequestNotificationBadge"
+                              class="notification-badge"
+                              data-notification-key="pending_account_requests"
+                              hidden>
+                        </span>
+
+                    </a>
+
+
+                {% elif role == "student" %}
+
+                    <a href="{{ url_for('student_subjects') }}"
+                       class="nav-link">
+
+                        My Subjects
+
+                    </a>
+
+
+                    <a href="{{ url_for('student_syllabus') }}"
+                       class="nav-link">
+
+                        Syllabus
+
+                    </a>
+
+
+                    <a href="{{ url_for('student_attendance') }}"
+                       class="nav-link">
+
+                        My Attendance
+
+                    </a>
+
+
+                    <a href="{{ url_for('student_results') }}"
+                       class="nav-link">
+
+                        My Results
+
+                    </a>
+
+
+                    <a href="{{ url_for('student_progress') }}"
+                       class="nav-link">
+
+                        Academic Progress
+
+                    </a>
+
+
+                    <a href="{{ url_for('student_feedback') }}"
+                       class="nav-link">
+
+                        Faculty Feedback
+
+                    </a>
+
+
+                    <a href="{{ url_for('student_profile') }}"
+                       class="nav-link">
+
+                        My Profile
+
+                    </a>
+
+
+                {% elif role == "faculty" %}
+
+                    <a href="{{ url_for('faculty_attendance') }}"
+                       class="nav-link">
+
+                        Attendance Management
+
+                    </a>
+
+
+                    <a href="{{ url_for('faculty_marks') }}"
+                       class="nav-link">
+
+                        Marks Management
+
+                    </a>
+
+
+                    <a href="{{ url_for('faculty_performance') }}"
+                       class="nav-link">
+
+                        Student Performance
+
+                    </a>
+
+
+                    <a href="{{ url_for('faculty_feedback') }}"
+                       class="nav-link">
+
+                        Feedback Analysis
+
+                    </a>
+
+
+                    <a href="{{ url_for('faculty_profile') }}"
+                       class="nav-link">
+
+                        My Profile
+
+                    </a>
+
+                {% endif %}
+
+            </nav>
+
+
+            <!-- Sidebar Footer -->
+
+            <div class="sidebar-footer">
+
+                <div class="account-info">
+
+                    <div class="account-avatar">
+
+                        {{ username[0] | upper }}
+
+                    </div>
+
+                    <div>
+
+                        <strong>{{ username }}</strong>
+
+                        <p>{{ role_name }}</p>
+
+                    </div>
+
+                </div>
+
+
+                <form method="POST"
+                      action="{{ url_for('logout') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit"
+                            class="logout-button">
+
+                        Logout
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </aside>
+
+
+        <!-- Main Dashboard Area -->
+
+        <div class="dashboard-main">
+
+            <!-- Top Navigation Bar -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button id="menuToggle"
+                            class="menu-toggle"
+                            type="button"
+                            aria-controls="sidebar"
+                            aria-expanded="false">
+
+                        Menu
+
+                    </button>
+
+                    <h2>
+                        {% block heading %}
+                            Dashboard
+                        {% endblock %}
+                    </h2>
+
+                </div>
+
+                <div class="topbar-profile">
+
+                    <div class="profile-details">
+
+                        <strong>{{ username }}</strong>
+
+                        <p>{{ role_name }}</p>
+
+                    </div>
+
+                    <div class="profile-avatar">
+
+                        {{ username[0] | upper }}
+
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- Dynamic Page Content -->
+
+            <main class="dashboard-content">
+
+                {% block content %}
+
+                {% endblock %}
+
+            </main>
+
+
+            <!-- Footer -->
+
+            <footer class="dashboard-footer">
+
+                Smart Polytechnic Management &amp;
+                AI Decision Support System
+
+                <span>
+                    Academic Project Demonstration
+                </span>
+
+            </footer>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

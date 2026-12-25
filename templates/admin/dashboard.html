@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+Admin Dashboard
+
+{% endblock %}
+
+
+{% block heading %}
+
+Admin Dashboard
+
+{% endblock %}
+
+
+{% block content %}
+
+
+<!-- Welcome Banner -->
+
+<section class="welcome-banner">
+
+    <h1>Welcome, Administrator</h1>
+
+    <p>
+        Monitor institutional performance, academic
+        records and AI-powered insights.
+    </p>
+
+</section>
+
+
+<!-- Statistics Cards -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+
+        <p class="stat-label">
+            Total Students
+        </p>
+
+        <h2 class="stat-value">
+            {{ stats.student_count }}
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">
+            Total Faculty
+        </p>
+
+        <h2 class="stat-value">
+            {{ stats.faculty_count }}
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">
+            Total Departments
+        </p>
+
+        <h2 class="stat-value">
+            {{ stats.department_count }}
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">
+            Total Subjects
+        </p>
+
+        <h2 class="stat-value">
+            {{ stats.subject_count }}
+        </h2>
+
+    </div>
+
+</section>
+
+
+<!-- Department Overview -->
+
+<section class="content-panel"
+         id="departments">
+
+    <div class="panel-heading">
+
+        <h2>Department Overview</h2>
+
+        <p>
+            Department-wise student and faculty distribution.
+        </p>
+
+    </div>
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Department Code</th>
+
+                    <th>Department Name</th>
+
+                    <th>Students</th>
+
+                    <th>Faculty</th>
+
+                    <th>Subjects</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for department in departments %}
+
+                <tr>
+
+                    <td>
+                        {{ department.department_code }}
+                    </td>
+
+                    <td>
+                        {{ department.department_name }}
+                    </td>
+
+                    <td>
+                        {{ department.student_count }}
+                    </td>
+
+                    <td>
+                        {{ department.faculty_count }}
+                    </td>
+
+                    <td>
+                        {{ department.subject_count }}
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="5">
+                        No departments found.
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- Feedback Analytics -->
+
+<section class="content-panel"
+         id="feedback-summary">
+
+    <div class="panel-heading">
+
+        <h2>AI Feedback Analytics</h2>
+
+        <p>
+            Distribution of predicted feedback sentiments.
+            Total feedback: {{ feedback_total }}
+        </p>
+
+    </div>
+
+
+    <div class="feedback-grid">
+
+        {% for sentiment, count in feedback_counts.items() %}
+
+        <div class="feedback-item">
+
+            <h3>{{ sentiment }}</h3>
+
+            <p class="feedback-count">
+                {{ count }}
+            </p>
+
+            <progress
+                value="{{ count }}"
+                max="{{ feedback_total or 1 }}"
+                aria-label="{{ sentiment }} feedback">
+            </progress>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+{% endblock %}

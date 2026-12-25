@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+My Profile
+
+{% endblock %}
+
+
+{% block heading %}
+
+My Profile
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>{{ full_name }}</h1>
+
+    <p>
+        {{ profile.designation }} |
+        {{ profile.department_name }}
+    </p>
+
+</section>
+
+
+<!-- Faculty Information -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Faculty Information</h2>
+
+    </div>
+
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <tbody>
+
+                <tr>
+
+                    <th scope="row">Full Name</th>
+
+                    <td>{{ profile.full_name }}</td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Employee ID</th>
+
+                    <td>{{ profile.employee_id }}</td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Designation</th>
+
+                    <td>{{ profile.designation }}</td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Department</th>
+
+                    <td>{{ profile.department_name }}</td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Department Code</th>
+
+                    <td>{{ profile.department_code }}</td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Academic Year</th>
+
+                    <td>
+
+                        {{ term.academic_year if term else 'Not available' }}
+
+                    </td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Academic Term</th>
+
+                    <td>
+
+                        {% if term %}
+
+                            {{ term.term_kind }} Semester
+
+                            {% if term.is_demo %}
+
+                                (Demo)
+
+                            {% endif %}
+
+                        {% else %}
+
+                            Not available
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- Account Information -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Account Information</h2>
+
+    </div>
+
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <tbody>
+
+                <tr>
+
+                    <th scope="row">Username</th>
+
+                    <td>{{ username }}</td>
+
+                </tr>
+
+
+                <tr>
+
+                    {% set registered_email = (profile.email or '') | trim %}
+
+                    <th scope="row">
+
+                        {% if not registered_email and profile.demo_email %}
+
+                            Demonstration Email
+
+                        {% else %}
+
+                            Registered Email
+
+                        {% endif %}
+
+                    </th>
+
+
+                    <td style="overflow-wrap: anywhere;">
+
+                        {{ registered_email or profile.demo_email or 'Not registered' }}
+
+                    </td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Email Verification</th>
+
+                    <td>
+
+                        {% if registered_email and profile.email_verified %}
+
+                            <span class="status-active">
+
+                                Verified
+
+                            </span>
+
+                        {% elif registered_email %}
+
+                            <span class="status-pending">
+
+                                Not verified
+
+                            </span>
+
+                        {% elif profile.demo_email %}
+
+                            <span class="status-pending">
+
+                                Not Verified
+
+                            </span>
+
+                        {% else %}
+
+                            <span class="status-pending">
+
+                                No registered email
+
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+
+                <tr>
+
+                    <th scope="row">Account Role</th>
+
+                    <td>Faculty</td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <p class="stat-label"
+       style="margin-top: 20px;">
+
+        Your profile is read-only. Contact the administrator if
+        your registered or faculty information needs correction.
+
+    </p>
+
+</section>
+
+
+{% endblock %}

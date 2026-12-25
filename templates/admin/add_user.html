@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Add User{% endblock %}
+
+{% block heading %}Add {{ account_role | capitalize }}{% endblock %}
+
+{% block content %}
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Add New {{ account_role | capitalize }}</h2>
+
+        <p>Create a new institutional account.</p>
+
+    </div>
+
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+
+        <div class="form-notice {{ category }}">
+
+            {{ message }}
+
+        </div>
+
+    {% endfor %}
+
+
+    <form method="POST"
+          action="{{ url_for('add_user', role=account_role) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+
+        <div class="user-form-grid">
+
+            <div class="management-field">
+
+                <label>Full Name</label>
+
+                <input type="text"
+                       name="full_name"
+                       maxlength="100"
+                       required>
+
+            </div>
+
+
+            <div class="management-field">
+
+                <label>Username</label>
+
+                <input type="text"
+                       name="username"
+                       placeholder="firstname.lastname"
+                       maxlength="100"
+                       required>
+
+            </div>
+
+
+            <div class="management-field">
+
+                {% if account_role == "student" %}
+
+                    <label>Roll Number</label>
+
+                    <input type="text"
+                           value="Automatically generated"
+                           readonly>
+
+                {% else %}
+
+                    <label>Employee ID</label>
+
+                    <input type="text"
+                           value="Automatically generated"
+                           readonly>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="management-field">
+
+                <label>Department</label>
+
+                <select name="department_id" required>
+
+                    <option value="">
+                        Select Department
+                    </option>
+
+                    {% for department in departments %}
+
+                        <option value="{{ department.department_id }}">
+
+                            {{ department.department_name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+
+            {% if account_role == "student" %}
+
+            <div class="management-field">
+
+                <label>Semester</label>
+
+                <select name="semester" required>
+
+                    {% for semester in range(1, 7) %}
+
+                        <option value="{{ semester }}">
+
+                            Semester {{ semester }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            {% else %}
+
+            <div class="management-field">
+
+                <label>Designation</label>
+
+                <input type="text"
+                       name="designation"
+                       placeholder="Lecturer"
+                       required>
+
+            </div>
+
+            {% endif %}
+
+
+            <div class="management-field">
+
+                <label>Email Address (Optional)</label>
+
+                <input type="email"
+                       name="email"
+                       maxlength="254">
+
+            </div>
+
+
+            <div class="management-field">
+
+                <label>Password</label>
+
+                <input type="password"
+                       name="password"
+                       autocomplete="new-password"
+                       minlength="12"
+                       required>
+
+            </div>
+
+
+            <div class="management-field">
+
+                <label>Confirm Password</label>
+
+                <input type="password"
+                       name="confirm_password"
+                       autocomplete="new-password"
+                       required>
+
+            </div>
+
+        </div>
+
+
+        <label class="verification-checkbox">
+
+            <input type="checkbox"
+                   name="membership_confirmed"
+                   value="yes"
+                   required>
+
+            I confirm that institutional membership has been verified.
+
+        </label>
+
+
+        <div class="action-group form-actions">
+
+            <button type="submit"
+                    class="primary-button">
+
+                Create Account
+
+            </button>
+
+            <a href="{{ url_for('manage_users') }}"
+               class="secondary-button">
+
+                Cancel
+
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

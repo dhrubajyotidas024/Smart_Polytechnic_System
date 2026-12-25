@@ -1,0 +1,596 @@
+{% extends "base.html" %}
+
+{% block title %}Subject Allocation{% endblock %}
+
+{% block heading %}Subject Allocation{% endblock %}
+
+{% block content %}
+
+
+<!-- Welcome Banner -->
+
+<section class="welcome-banner">
+
+    <h1>Subject Allocation</h1>
+
+    <p>
+
+        Manage faculty subject assignments for each academic term.
+
+    </p>
+
+</section>
+
+
+<!-- Flask Messages -->
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}" role="status">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+<!-- Academic Term Selection -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Academic Term</h2>
+
+    </div>
+
+
+    <form method="GET"
+          action="{{ url_for('manage_subject_allocations') }}"
+          class="filter-form">
+
+        <select name="term_id" required>
+
+            {% for term in terms %}
+
+                <option value="{{ term.term_id }}"
+                    {% if selected_term and selected_term.term_id == term.term_id %}
+                        selected
+                    {% endif %}>
+
+                    {{ term.academic_year }} |
+                    {{ term.term_kind }} Semester
+
+                    {% if term.is_demo %}
+
+                        (Demo)
+
+                    {% endif %}
+
+                    {% if term.is_current %}
+
+                        — Current
+
+                    {% endif %}
+
+                    | Run {{ term.term_run }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <button type="submit"
+                class="primary-button">
+
+            View Term
+
+        </button>
+
+    </form>
+
+</section>
+
+
+{% if selected_term %}
+
+
+<!-- Academic Term Notices -->
+
+{% if selected_term.is_demo %}
+
+    <div class="admission-verification-notice">
+
+        Academic demonstration: assignments and academic records
+        in this term may include simulated data.
+
+    </div>
+
+{% endif %}
+
+
+{% if not editable %}
+
+    <div class="admission-verification-notice">
+
+        This academic term is not currently active.
+        Its subject allocations are available for viewing only.
+
+    </div>
+
+{% endif %}
+
+
+<!-- Allocation Statistics -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+
+        <p class="stat-label">Total Subjects</p>
+
+        <h2 class="stat-value">
+
+            {{ stats.total_subjects }}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Assigned Subjects</p>
+
+        <h2 class="stat-value">
+
+            {{ stats.assigned_subjects }}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Unassigned Subjects</p>
+
+        <h2 class="stat-value">
+
+            {{ stats.unassigned_subjects }}
+
+        </h2>
+
+    </div>
+
+</section>
+
+
+<!-- Subject Filters -->
+
+<section class="content-panel">
+
+    <div class="management-toolbar">
+
+        <div class="panel-heading">
+
+            <h2>Manage Subject Assignments</h2>
+
+            <p>
+
+                {{ selected_term.academic_year }} |
+                {{ selected_term.term_kind }} Semester
+
+            </p>
+
+        </div>
+
+
+        <a href="{{ url_for('manage_academics') }}"
+           class="secondary-button">
+
+            Academic Management
+
+        </a>
+
+    </div>
+
+
+    <form method="GET"
+          action="{{ url_for('manage_subject_allocations') }}"
+          class="filter-form">
+
+        <input type="hidden"
+               name="term_id"
+               value="{{ selected_term.term_id }}">
+
+
+        <!-- Department Filter -->
+
+        <select name="department_id">
+
+            <option value="0"
+                    {% if department_filter == 0 %}selected{% endif %}>
+
+                All Departments
+
+            </option>
+
+            {% for department in departments %}
+
+                <option value="{{ department.department_id }}"
+                        {% if department_filter == department.department_id %}
+                            selected
+                        {% endif %}>
+
+                    {{ department.department_name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <!-- Semester Filter -->
+
+        <select name="semester">
+
+            <option value="0"
+                    {% if semester_filter == 0 %}selected{% endif %}>
+
+                All Semesters
+
+            </option>
+
+            {% for semester in semesters %}
+
+                <option value="{{ semester }}"
+                        {% if semester_filter == semester %}
+                            selected
+                        {% endif %}>
+
+                    Semester {{ semester }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <button type="submit"
+                class="primary-button">
+
+            Filter Subjects
+
+        </button>
+
+
+        <a href="{{ url_for(
+                       'manage_subject_allocations',
+                       term_id=selected_term.term_id
+                   ) }}"
+           class="secondary-button">
+
+            Clear Filters
+
+        </a>
+
+    </form>
+
+
+    {% if editable %}
+
+        <div class="admission-verification-notice"
+             style="margin-top: 20px;">
+
+            <strong>Reassignment:</strong>
+
+            Existing attendance, marks and feedback records
+            will be retained.
+
+            Newly assigned faculty members will be responsible
+            for managing the subject's current-term marks.
+            Unfinished attendance sessions must be finalized
+            before changing the assigned faculty member.
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- Subject Allocation Table -->
+
+    <div class="table-wrapper user-table-scroll">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Department</th>
+
+                    <th>Semester</th>
+
+                    <th>Subject Code</th>
+
+                    <th>Subject Name</th>
+
+                    <th>Current Faculty</th>
+
+                    <th>Status</th>
+
+                    {% if editable %}
+
+                        <th>Assign / Reassign Faculty</th>
+
+                    {% endif %}
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for subject in subjects %}
+
+                    <tr>
+
+                        <td>
+
+                            {{ subject.department_code }}
+
+                        </td>
+
+
+                        <td>
+
+                            Semester {{ subject.semester }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ subject.subject_code }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ subject.subject_name }}
+
+                        </td>
+
+
+                        <!-- Current Faculty -->
+
+                        <td>
+
+                            {% if subject.faculty_id %}
+
+                                <strong>
+
+                                    {{ subject.faculty_name or 'Not available' }}
+
+                                </strong>
+
+                                <p class="stat-label">
+
+                                    {{ subject.employee_id or '—' }}
+
+                                </p>
+
+                            {% else %}
+
+                                Not assigned
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Allocation Status -->
+
+                        <td>
+
+                            {% if subject.faculty_id %}
+
+                                {% if subject.faculty_active %}
+
+                                    <span class="status-active">
+
+                                        Assigned
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-inactive">
+
+                                        Faculty inactive
+
+                                    </span>
+
+                                {% endif %}
+
+                            {% else %}
+
+                                <span class="status-pending">
+
+                                    Unassigned
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Faculty Allocation Form -->
+
+                        {% if editable %}
+
+                            <td>
+
+                                <form method="POST"
+                                      action="{{ url_for('assign_subject_faculty') }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                           name="term_id"
+                                           value="{{ selected_term.term_id }}">
+
+                                    <input type="hidden"
+                                           name="subject_id"
+                                           value="{{ subject.subject_id }}">
+
+                                    <input type="hidden"
+                                           name="expected_faculty_id"
+                                           value="{{ subject.faculty_id or 0 }}">
+
+                                    <input type="hidden"
+                                           name="department_id"
+                                           value="{{ department_filter }}">
+
+                                    <input type="hidden"
+                                           name="semester"
+                                           value="{{ semester_filter }}">
+
+
+                                    <div class="management-field">
+
+                                        <select name="faculty_id"
+                                                aria-label="Assign faculty for {{ subject.subject_name }}"
+                                                required>
+
+                                            <option value="0"
+                                                    {% if not subject.faculty_id %}
+                                                        selected
+                                                    {% endif %}>
+
+                                                Unassigned
+
+                                            </option>
+
+
+                                            {% if subject.faculty_id
+                                                  and not subject.faculty_active %}
+
+                                                <option value="{{ subject.faculty_id }}"
+                                                        selected>
+
+                                                    {{ subject.faculty_name }}
+                                                    (Inactive)
+
+                                                </option>
+
+                                            {% endif %}
+
+
+                                            {% for faculty in faculty_by_department.get(
+                                                subject.department_id, []
+                                            ) %}
+
+                                                <option value="{{ faculty.faculty_id }}"
+                                                        {% if faculty.faculty_id == subject.faculty_id %}
+                                                            selected
+                                                        {% endif %}>
+
+                                                    {{ faculty.full_name }}
+                                                    ({{ faculty.employee_id }})
+
+                                                </option>
+
+                                            {% endfor %}
+
+                                        </select>
+
+                                    </div>
+
+
+                                    {% if subject.faculty_id %}
+
+                                        <label class="verification-checkbox"
+                                               style="margin-top: 10px;">
+
+                                            <input type="checkbox"
+                                                   name="confirm_reallocation"
+                                                   value="yes">
+
+                                            Confirm reassignment or removal
+
+                                        </label>
+
+                                    {% endif %}
+
+
+                                    <button type="submit"
+                                            class="primary-button"
+                                            style="margin-top: 10px;">
+
+                                        {% if subject.faculty_id %}
+
+                                            Update Assignment
+
+                                        {% else %}
+
+                                            Assign Faculty
+
+                                        {% endif %}
+
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        {% endif %}
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="{{ 7 if editable else 6 }}">
+
+                            No subjects found for the selected filters.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+{% else %}
+
+    <section class="content-panel">
+
+        <p>No academic term is available for subject allocation.</p>
+
+    </section>
+
+{% endif %}
+
+
+{% endblock %}

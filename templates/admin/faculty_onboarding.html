@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Onboarding{% endblock %}
+
+{% block heading %}Faculty Onboarding{% endblock %}
+
+{% block content %}
+
+
+<!-- Welcome Banner -->
+
+<section class="welcome-banner">
+
+    <h1>Faculty Onboarding</h1>
+
+    <p>
+
+        Register verified faculty members and invite them
+        to activate their academic accounts.
+
+    </p>
+
+</section>
+
+
+<!-- Flask Messages -->
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}" role="status">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+<!-- Faculty Invitation Form -->
+
+<section class="content-panel">
+
+    <div class="management-toolbar">
+
+        <div class="panel-heading">
+
+            <h2>Invite New Faculty Member</h2>
+
+            <p>
+
+                Confirm employment and the registered email
+                before issuing an access code.
+
+                For this demonstration, use fictional staff
+                records and an email you control.
+
+            </p>
+
+        </div>
+
+
+        <a href="{{ url_for('manage_account_requests') }}"
+           class="secondary-button">
+
+            Back to Account Requests
+
+        </a>
+
+    </div>
+
+
+    <form method="POST"
+          action="{{ url_for('invite_faculty') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+
+        <div class="user-form-grid">
+
+
+            <!-- Full Name -->
+
+            <div class="management-field">
+
+                <label for="full_name">
+
+                    Faculty Full Name
+
+                </label>
+
+                <input type="text"
+                       id="full_name"
+                       name="full_name"
+                       maxlength="100"
+                       required>
+
+            </div>
+
+
+            <!-- Employee ID -->
+
+            <div class="management-field">
+
+                <label for="institution_id">
+
+                    Employee ID
+
+                </label>
+
+                <input type="text"
+                       id="institution_id"
+                       value="Automatically generated"
+                       readonly>
+
+            </div>
+
+
+            <!-- Department -->
+
+            <div class="management-field">
+
+                <label for="department_id">
+
+                    Department
+
+                </label>
+
+                <select id="department_id"
+                        name="department_id"
+                        required>
+
+                    <option value="">
+
+                        Select Department
+
+                    </option>
+
+                    {% for department in departments %}
+
+                        <option value="{{ department.department_id }}">
+
+                            {{ department.department_name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+
+            <!-- Designation -->
+
+            <div class="management-field">
+
+                <label for="designation">
+
+                    Designation
+
+                </label>
+
+                <input type="text"
+                       id="designation"
+                       name="designation"
+                       maxlength="100"
+                       placeholder="e.g. Lecturer"
+                       required>
+
+            </div>
+
+
+            <!-- Registered Email -->
+
+            <div class="management-field">
+
+                <label for="email">
+
+                    Registered Email Address
+
+                </label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       maxlength="254"
+                       required>
+
+            </div>
+
+        </div>
+
+
+        <!-- Membership Verification -->
+
+        <label class="verification-checkbox">
+
+            <input type="checkbox"
+                   name="membership_confirmed"
+                   value="yes"
+                   required>
+
+            I have confirmed the faculty member's employment
+            details and registered email using the appropriate
+            institutional records for this academic demonstration.
+
+        </label>
+
+
+        <div class="form-actions">
+
+            <button type="submit"
+                    class="primary-button">
+
+                Create Faculty Invitation
+
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+
+<!-- Faculty Invitation Progress -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Faculty Invitations</h2>
+
+        <p>
+
+            {{ invitations | length }} invited faculty members.
+
+            Existing manually created accounts are listed
+            in User Management.
+
+        </p>
+
+    </div>
+
+
+    <div class="table-wrapper user-table-scroll">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Full Name</th>
+
+                    <th>Employee ID</th>
+
+                    <th>Department</th>
+
+                    <th>Designation</th>
+
+                    <th>Email</th>
+
+                    <th>Status</th>
+
+                    <th>Code Expiry (UTC)</th>
+
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for invitation in invitations %}
+
+                    <tr>
+
+                        <!-- Faculty Full Name -->
+
+                        <td>
+
+                            {{ invitation.full_name }}
+
+                        </td>
+
+
+                        <!-- Employee ID -->
+
+                        <td>
+
+                            {{ invitation.institution_id }}
+
+                        </td>
+
+
+                        <!-- Department -->
+
+                        <td>
+
+                            {{ invitation.department_name }}
+
+                        </td>
+
+
+                        <!-- Designation -->
+
+                        <td>
+
+                            {{ invitation.designation or '—' }}
+
+                        </td>
+
+
+                        <!-- Email -->
+
+                        <td>
+
+                            {{ invitation.email or 'Not registered' }}
+
+                        </td>
+
+
+                        <!-- Invitation Status -->
+
+                        <td>
+
+                            {% if invitation.user_id is not none %}
+
+                                <span class="status-active">
+
+                                    Activated
+
+                                </span>
+
+
+                            {% elif invitation.request_status %}
+
+                                <span class="status-{{ invitation.request_status }}">
+
+                                    {{ invitation.request_status | capitalize }}
+
+                                </span>
+
+
+                            {% elif invitation.used_at %}
+
+                                <span class="status-pending">
+
+                                    Code used
+
+                                </span>
+
+
+                            {% elif invitation.code_valid %}
+
+                                <span class="status-approved">
+
+                                    Code issued
+
+                                </span>
+
+
+                            {% elif invitation.expires_at %}
+
+                                <span class="status-pending">
+
+                                    Code expired
+
+                                </span>
+
+
+                            {% else %}
+
+                                <span class="status-pending">
+
+                                    Not issued
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Access Code Expiry -->
+
+                        <td>
+
+                            {% if invitation.user_id is none
+                                  and not invitation.request_status %}
+
+                                {{ invitation.expires_at or '—' }}
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Invitation Actions -->
+
+                        <td>
+
+                            {% if invitation.user_id is not none %}
+
+                                {{ invitation.username or 'Account created' }}
+
+
+                            {% elif invitation.request_status %}
+
+                                <a href="{{ url_for(
+                                           'manage_account_requests',
+                                           status=invitation.request_status
+                                       ) }}"
+                                   class="secondary-button">
+
+                                    View Requests
+
+                                </a>
+
+
+                            {% elif not invitation.used_at
+                                    and invitation.email %}
+
+                                <form method="POST"
+                                      action="{{ url_for(
+                                          'resend_faculty_invitation',
+                                          member_id=invitation.member_id
+                                      ) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+
+                                    <button type="submit"
+                                            class="secondary-button">
+
+                                        Resend Access Code
+
+                                    </button>
+
+                                </form>
+
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="8">
+
+                            No faculty invitations found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+My Results
+
+{% endblock %}
+
+
+{% block heading %}
+
+My Results
+
+{% endblock %}
+
+
+{% macro marks_table(records, show_history=false) %}
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    {% if show_history %}
+                        <th scope="col">Academic Year</th>
+                        <th scope="col">Term</th>
+                        <th scope="col">Semester</th>
+                    {% endif %}
+
+                    <th scope="col">Subject Code</th>
+                    <th scope="col">Subject Name</th>
+                    <th scope="col">G1 (20)</th>
+                    <th scope="col">G2 (20)</th>
+                    <th scope="col">Final Marks (100)</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for subject in records %}
+
+                    <tr>
+
+                        {% if show_history %}
+
+                            <td>{{ subject.academic_year }}</td>
+
+                            <td>{{ subject.term_kind }}</td>
+
+                            <td>{{ subject.semester }}</td>
+
+                        {% endif %}
+
+                        <td>{{ subject.subject_code }}</td>
+
+                        <td>
+                            {{ subject.subject_name }}
+                        </td>
+
+                        <td>
+                            {{ subject.G1 if subject.G1 is not none else 'Not published' }}
+                        </td>
+
+                        <td>
+                            {{ subject.G2 if subject.G2 is not none else 'Not published' }}
+                        </td>
+
+                        <td>
+                            {{ subject.final_marks if subject.final_marks is not none else 'Not published' }}
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+{% endmacro %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>My Results</h1>
+
+    <p>
+        {{ profile.department_name }} |
+        Semester {{ profile.semester }}
+    </p>
+
+    {% if term %}
+
+        <p>
+            Academic Year: {{ term.academic_year }} |
+            {{ term.term_kind }} Semester
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+{% if (term and term.is_demo) or stats.has_demo_data %}
+
+    <div class="admission-verification-notice">
+        Academic demonstration: results may include simulated marks.
+    </div>
+
+{% endif %}
+
+
+<!-- Result Summary -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+
+        <p class="stat-label">Average G1 Marks</p>
+
+        <h2 class="stat-value">
+
+            {% if stats.average_G1 is not none %}
+
+                {{ stats.average_G1 }}/20
+
+            {% else %}
+
+                N/A
+
+            {% endif %}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Average G2 Marks</p>
+
+        <h2 class="stat-value">
+
+            {% if stats.average_G2 is not none %}
+
+                {{ stats.average_G2 }}/20
+
+            {% else %}
+
+                N/A
+
+            {% endif %}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Average Final Marks</p>
+
+        <h2 class="stat-value">
+
+            {% if stats.average_marks is not none %}
+
+                {{ stats.average_marks }}/100
+
+            {% else %}
+
+                N/A
+
+            {% endif %}
+
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Subjects with Final Marks</p>
+
+        <h2 class="stat-value">
+            {{ stats.graded_subjects }}/{{ stats.subject_count }}
+        </h2>
+
+    </div>
+
+</section>
+
+
+<!-- Current Semester Results -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Current Semester Results</h2>
+
+        <p>View the G1, G2 and final marks recorded for your subjects.</p>
+
+    </div>
+
+
+    {% if subjects %}
+
+        {{ marks_table(subjects) }}
+
+    {% else %}
+
+        <p>No subjects enrolled for the current academic term.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Results History -->
+
+{% set other_records = history | rejectattr('term_id', 'equalto', term.term_id) | list if term else history %}
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Results History</h2>
+
+        <p>View recorded marks from other academic terms.</p>
+
+    </div>
+
+
+    {% if other_records %}
+
+        {{ marks_table(other_records, true) }}
+
+    {% else %}
+
+        <p>No previous term results available.</p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

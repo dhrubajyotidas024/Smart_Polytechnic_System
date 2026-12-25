@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block heading %}Student Dashboard{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Welcome, {{ full_name }}</h1>
+
+    <p>
+        {{ profile.department_name }} |
+        Semester {{ profile.semester }} |
+        Roll No: {{ profile.roll_number }}
+    </p>
+
+    {% if term %}
+        <p>
+            Academic Year: {{ term.academic_year }} |
+            {{ term.term_kind }} Semester
+        </p>
+    {% endif %}
+
+</section>
+
+
+{% if (term and term.is_demo) or stats.has_demo_data %}
+
+    <div class="admission-verification-notice">
+
+        Academic Notice: Academic records for the current
+        semester may include illustrative data.
+
+    </div>
+
+{% endif %}
+
+
+<!-- Academic Statistics -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+
+        <p class="stat-label">Enrolled Subjects</p>
+
+        <h2 class="stat-value">
+            {{ stats.subject_count }}
+        </h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Overall Attendance</p>
+
+        {% if stats.attendance_percentage is not none %}
+
+            <h2 class="stat-value">
+                {{ stats.attendance_percentage }}%
+            </h2>
+
+        {% else %}
+
+            <p class="stat-value">N/A</p>
+            <p class="stat-label">No attendance recorded</p>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Average Final Marks</p>
+
+        {% if stats.average_marks is not none %}
+
+            <h2 class="stat-value">
+                {{ stats.average_marks }}/100
+            </h2>
+
+            <p class="stat-label">
+                {{ stats.graded_subjects }} subjects graded
+            </p>
+
+        {% else %}
+
+            <p class="stat-value">N/A</p>
+            <p class="stat-label">No marks recorded</p>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Classes Attended</p>
+
+        {% if stats.total_classes > 0 %}
+
+            <h2 class="stat-value">
+                {{ stats.present_classes }}/{{ stats.total_classes }}
+            </h2>
+
+            <p class="stat-label">
+                {{ stats.absent_classes }} absent
+            </p>
+
+        {% else %}
+
+            <p class="stat-value">N/A</p>
+            <p class="stat-label">No attendance recorded</p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<!-- Subject-wise Academic Progress -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Academic Progress</h2>
+
+        <p>
+            Performance in your enrolled subjects
+            for the current semester.
+        </p>
+
+    </div>
+
+
+    {% if subjects %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+                        <th scope="col">Subject Code</th>
+                        <th scope="col">Subject Name</th>
+                        <th scope="col">Attendance</th>
+                        <th scope="col">Final Marks</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for subject in subjects %}
+
+                        <tr>
+
+                            <td>{{ subject.subject_code }}</td>
+
+                            <td>{{ subject.subject_name }}</td>
+
+                            <td>
+
+                                {% if subject.attendance_percentage is not none %}
+
+                                    <p>{{ subject.attendance_percentage }}%</p>
+
+                                    <progress
+                                        value="{{ subject.attendance_percentage }}"
+                                        max="100"
+                                        aria-label="{{ subject.subject_name }} attendance"
+                                        style="width: 140px; accent-color: var(--primary);">
+                                    </progress>
+
+                                {% else %}
+
+                                    No records
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if subject.final_marks is not none %}
+
+                                    <p>{{ subject.final_marks }}/100</p>
+
+                                    <progress
+                                        value="{{ subject.final_marks }}"
+                                        max="100"
+                                        aria-label="{{ subject.subject_name }} final marks"
+                                        style="width: 140px; accent-color: var(--primary);">
+                                    </progress>
+
+                                {% else %}
+
+                                    Not published
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>No subjects enrolled for the current academic term.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Academic Risk Prediction -->
+
+<section class="content-panel academic-risk-panel">
+
+    <div class="panel-heading">
+
+        <h2>Academic Support Overview</h2>
+
+        <p>See which subjects may need more attention.</p>
+
+    </div>
+
+
+    {% if risk_prediction %}
+
+        <div class="risk-summary-banner risk-{{ risk_prediction.risk_level | lower }}">
+
+            <h3>
+
+                {% if risk_prediction.risk_level == 'High' %}
+
+                    Some subjects may need extra attention
+
+                {% elif risk_prediction.risk_level == 'Medium' %}
+
+                    Some subjects may benefit from more practice
+
+                {% else %}
+
+                    Low predicted risk in your assessed subjects
+
+                {% endif %}
+
+            </h3>
+
+            <p>
+
+                {{ risk_prediction.assessed_count }} of
+                {{ risk_prediction.eligible_count }}
+                eligible theory subjects assessed.
+
+                {% if risk_prediction.has_demo_data %}
+
+                    Includes illustrative data.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+
+        <!-- Subject Risk Summary -->
+
+        <div class="feedback-grid risk-summary-grid">
+
+            {% for level in ['Low', 'Medium', 'High'] %}
+
+                <div class="feedback-item risk-count-card risk-{{ level | lower }}">
+
+                    <h3>{{ level }} Risk</h3>
+
+                    <p class="feedback-count">
+                        {{ risk_prediction.counts[level] }}
+                    </p>
+
+                    <p class="stat-label">Subjects</p>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <div class="risk-recommendation">
+
+            <h3>Recommended Next Step</h3>
+
+            <p>{{ risk_prediction.recommendation }}</p>
+
+        </div>
+
+    {% else %}
+
+        <div class="risk-empty-state">
+
+            <h3>Academic support estimate not available yet</h3>
+
+            <p>{{ risk_status }}</p>
+
+            <p>
+                Both sessional marks, previous failure information
+                and study-time information are needed.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+
+    <p class="stat-label risk-model-notice">
+
+        These are model-based estimates for academic guidance,
+        not official results.
+
+        The model has not been validated on Nalbari Polytechnic
+        students.
+
+        If your final marks are available, use your actual results.
+
+    </p>
+
+
+    <div class="form-actions">
+
+        <a href="{{ url_for('student_progress') }}"
+           class="secondary-button">
+
+            View Academic Progress
+
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

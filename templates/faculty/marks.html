@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+
+Marks Management
+
+{% endblock %}
+
+
+{% block heading %}
+
+Marks Management
+
+{% endblock %}
+
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Marks Management</h1>
+
+    <p>
+        {{ profile.department_name }}
+
+        {% if term %}
+
+            | Academic Year: {{ term.academic_year }}
+            | {{ term.term_kind }} Semester
+
+        {% endif %}
+    </p>
+
+</section>
+
+
+{% if term and term.is_demo %}
+
+    <div class="admission-verification-notice">
+
+        Academic Notice: Attendance records for the current semester may include illustrative data.
+
+    </div>
+
+{% endif %}
+
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+<!-- Subject Selection -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Select Subject</h2>
+
+        <p>
+            Choose one of your assigned theory or practical courses.
+        </p>
+
+    </div>
+
+
+    {% if not term %}
+
+        <p>No academic term is currently active.</p>
+
+    {% elif subjects %}
+
+        <form method="GET"
+              action="{{ url_for('faculty_marks') }}">
+
+            <div class="user-form-grid">
+
+                <div class="management-field">
+
+                    <label for="subject_id">
+                        Subject
+                    </label>
+
+                    <select id="subject_id"
+                            name="subject_id"
+                            required>
+
+                        <option value="">
+                            Select a subject
+                        </option>
+
+                        {% for subject in subjects %}
+
+                            <option value="{{ subject.subject_id }}"
+                                {% if selected_subject and selected_subject.subject_id == subject.subject_id %}
+                                    selected
+                                {% endif %}>
+
+                                Semester {{ subject.semester }} |
+                                {{ subject.subject_code }} |
+                                {{ subject.subject_name }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Load Students
+
+                </button>
+
+            </div>
+
+        </form>
+
+    {% else %}
+
+        <p>
+            No eligible subjects are assigned to you
+            in the current term.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Student Marks Management -->
+
+{% if selected_subject %}
+
+    <section class="content-panel">
+
+        <div class="panel-heading">
+
+            <h2>{{ selected_subject.subject_name }}</h2>
+
+            <p>
+                {{ selected_subject.subject_code }} |
+                Semester {{ selected_subject.semester }} |
+                {{ roster | length }} enrolled students
+            </p>
+
+        </div>
+
+
+        {% if roster %}
+
+            <div class="admission-verification-notice">
+
+                Enter sessional marks out of 20 and
+                normalized final marks out of 100.
+                Leave unrecorded marks blank.
+                Zero is a recorded mark.
+                Saving updates student results immediately.
+
+            </div>
+
+
+            <form method="POST"
+                  action="{{ url_for('faculty_marks') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="subject_id"
+                       value="{{ selected_subject.subject_id }}">
+
+                <input type="hidden"
+                       name="term_id"
+                       value="{{ term.term_id }}">
+
+                <input type="hidden"
+                       name="marks_revision"
+                       value="{{ marks_revision }}">
+
+
+                <div class="table-wrapper">
+
+                    <table class="data-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">Roll No.</th>
+
+                                <th scope="col">Student Name</th>
+
+                                <th scope="col">
+                                    G1 (20)
+                                </th>
+
+                                <th scope="col">
+                                    G2 (20)
+                                </th>
+
+                                <th scope="col">
+                                    Final Marks (100)
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for student in roster %}
+
+                                {% set record = marks.get(student.student_id) %}
+
+                                <tr>
+
+                                    <td>
+                                        {{ student.roll_number }}
+                                    </td>
+
+
+                                    <td>
+
+                                        {{ student.full_name }}
+
+                                        {% if record and record.is_demo %}
+
+                                            <small>(Demo marks)</small>
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    <!-- First Sessional Marks -->
+
+                                    <td>
+
+                                        <div class="management-field">
+
+                                            <input
+                                                type="number"
+                                                name="g1_{{ student.student_id }}"
+                                                min="0"
+                                                max="20"
+                                                step="1"
+                                                value="{{ record.G1 if record and record.G1 is not none else '' }}"
+                                                aria-label="{{ student.roll_number }} G1"
+                                                style="width: 90px;">
+
+                                        </div>
+
+                                    </td>
+
+
+                                    <!-- Second Sessional Marks -->
+
+                                    <td>
+
+                                        <div class="management-field">
+
+                                            <input
+                                                type="number"
+                                                name="g2_{{ student.student_id }}"
+                                                min="0"
+                                                max="20"
+                                                step="1"
+                                                value="{{ record.G2 if record and record.G2 is not none else '' }}"
+                                                aria-label="{{ student.roll_number }} G2"
+                                                style="width: 90px;">
+
+                                        </div>
+
+                                    </td>
+
+
+                                    <!-- Final Examination Marks -->
+
+                                    <td>
+
+                                        <div class="management-field">
+
+                                            <input
+                                                type="number"
+                                                name="final_{{ student.student_id }}"
+                                                min="0"
+                                                max="100"
+                                                step="0.01"
+                                                value="{{ record.final_marks if record and record.final_marks is not none else '' }}"
+                                                aria-label="{{ student.roll_number }} final marks"
+                                                style="width: 110px;">
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- Marks Removal Confirmation -->
+
+                <label class="verification-checkbox">
+
+                    <input type="checkbox"
+                           name="confirm_clear"
+                           value="yes">
+
+                    Allow removal of existing marks
+                    I have intentionally cleared.
+
+                </label>
+
+
+                <!-- Marks Saving Confirmation -->
+
+                <label class="verification-checkbox">
+
+                    <input type="checkbox"
+                           name="confirm_marks"
+                           value="yes"
+                           required>
+
+                    I have reviewed these marks
+                    and confirm saving them.
+
+                </label>
+
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            class="primary-button">
+
+                        Save Marks
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        {% else %}
+
+            <p>
+                No students enrolled in this subject
+                for the current term.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+{% endif %}
+
+
+{% endblock %}

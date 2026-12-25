@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Verified Members{% endblock %}
+
+{% block heading %}Verified Members{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner">
+
+    <h1>Verified Members</h1>
+
+    <p>
+        View registered institutional members and their
+        account activation status.
+    </p>
+
+</section>
+
+
+<section class="content-panel">
+
+    <div class="management-toolbar">
+
+        <div class="panel-heading">
+
+            <h2>Institutional Membership Register</h2>
+
+            <p>{{ members | length }} matching members</p>
+
+        </div>
+
+
+        <div class="action-group">
+
+            <a href="{{ url_for('manage_account_requests') }}"
+               class="secondary-button">
+
+                Account Requests
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- Search and Filter -->
+
+    <form method="GET"
+          action="{{ url_for('manage_verified_members') }}"
+          class="filter-form">
+
+        <input type="search"
+               name="search"
+               placeholder="Search name, institutional ID or username"
+               value="{{ search }}">
+
+
+        <select name="role" aria-label="Member role">
+
+            <option value="all"
+                {% if role_filter == 'all' %}selected{% endif %}>
+                All Members
+            </option>
+
+            <option value="student"
+                {% if role_filter == 'student' %}selected{% endif %}>
+                Students
+            </option>
+
+            <option value="faculty"
+                {% if role_filter == 'faculty' %}selected{% endif %}>
+                Faculty
+            </option>
+
+        </select>
+
+
+        <select name="account" aria-label="Account status">
+
+            <option value="all"
+                {% if account_filter == 'all' %}selected{% endif %}>
+                All Accounts
+            </option>
+
+            <option value="active"
+                {% if account_filter == 'active' %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if account_filter == 'inactive' %}selected{% endif %}>
+                Inactive
+            </option>
+
+            <option value="not_activated"
+                {% if account_filter == 'not_activated' %}selected{% endif %}>
+                Not Activated
+            </option>
+
+        </select>
+
+
+        <button type="submit"
+                class="primary-button">
+
+            Search
+
+        </button>
+
+    </form>
+
+
+    <!-- Verified Members Table -->
+
+    <div class="table-wrapper user-table-scroll">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th scope="col">Full Name</th>
+                    <th scope="col">Institutional ID</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Registered Email</th>
+                    <th scope="col">Username</th>
+                    <th scope="col">Request Status</th>
+                    <th scope="col">Account Status</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for member in members %}
+
+                    <tr>
+
+                        <td>{{ member.full_name }}</td>
+
+                        <td>{{ member.institution_id }}</td>
+
+                        <td>{{ member.member_role | capitalize }}</td>
+
+                        <td>{{ member.department_code }}</td>
+
+                        <td style="overflow-wrap: anywhere;">
+
+                            {{ member.email or 'Not registered' }}
+
+                        </td>
+
+                        <td>{{ member.username or '—' }}</td>
+
+
+                        <!-- Request Status -->
+
+                        <td>
+
+                            {% if member.request_status == 'pending' %}
+
+                                <span class="status-pending">
+
+                                    Pending
+
+                                </span>
+
+                            {% elif member.request_status == 'approved' %}
+
+                                <span class="status-approved">
+
+                                    Approved
+
+                                </span>
+
+                            {% elif member.request_status == 'rejected' %}
+
+                                <span class="status-rejected">
+
+                                    Rejected
+
+                                </span>
+
+                            {% elif member.request_status == 'activated' %}
+
+                                <span class="status-active">
+
+                                    Activated
+
+                                </span>
+
+                            {% else %}
+
+                                No request
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Account Status -->
+
+                        <td>
+
+                            {% if member.user_id is none %}
+
+                                <span class="status-pending">
+
+                                    Not Activated
+
+                                </span>
+
+                            {% elif member.is_active %}
+
+                                <span class="status-active">
+
+                                    Active
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-inactive">
+
+                                    Inactive
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="8">
+
+                            No matching members found.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

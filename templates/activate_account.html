@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Activate Account | Nalbari Polytechnic</title>
+
+    <link rel="icon"
+          href="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admission.css') }}">
+
+</head>
+
+<body>
+
+    <!-- Header -->
+
+    <header class="admission-header">
+
+        <div class="institute-brand">
+
+            <img src="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}"
+                 alt="Nalbari Polytechnic Logo">
+
+            <div>
+
+                <h2>Nalbari Polytechnic</h2>
+
+                <p>Academic Account Portal</p>
+
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('login') }}"
+           class="back-link">
+
+            Back to Login
+
+        </a>
+
+    </header>
+
+
+    <main class="admission-container"
+          style="max-width: 700px;">
+
+
+        <!-- Welcome Banner -->
+
+        <section class="admission-banner">
+
+            <h1>Activate Your Account</h1>
+
+            <p>
+
+                Verify your approved request
+                and create your permanent password.
+
+            </p>
+
+        </section>
+
+
+        <!-- Demonstration Notice -->
+
+        <div class="demo-notice">
+
+            Academic project demonstration only.
+
+            Account activation is available
+            after administrator approval.
+
+            Your password will not be sent by email.
+
+        </div>
+
+
+        <!-- Flask Messages -->
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+
+            <div class="notice {{ category }}" role="status">
+
+                {{ message }}
+
+            </div>
+
+        {% endfor %}
+
+
+        <!-- Account Activation Form -->
+
+        <section class="form-section">
+
+            <h2>Account Activation</h2>
+
+
+            <form method="POST"
+                  action="{{ url_for('activate_account') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+
+                <!-- Institutional ID -->
+
+                <div class="form-field">
+
+                    <label for="institution_id">
+
+                        Institutional ID
+
+                    </label>
+
+                    <input type="text"
+                           id="institution_id"
+                           name="institution_id"
+                           maxlength="30"
+                           value="{{ institution_id }}"
+                           placeholder="Admission number or employee ID"
+                           {% if otp_verified %}readonly{% endif %}
+                           required>
+
+                </div>
+
+
+                <!-- Registered Email -->
+
+                <div class="form-field"
+                     style="margin-top: 20px;">
+
+                    <label for="email">
+
+                        Registered Email Address
+
+                    </label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           maxlength="254"
+                           value="{{ email }}"
+                           placeholder="Enter your registered email"
+                           {% if otp_verified %}readonly{% endif %}
+                           required>
+
+                </div>
+
+
+                <!-- Send / Resend Activation OTP -->
+
+                <div class="form-actions"
+                     style="justify-content: flex-start;">
+
+                    <button type="submit"
+                            name="action"
+                            value="send"
+                            class="submit-button"
+                            formnovalidate>
+
+                        Send / Resend Activation OTP
+
+                    </button>
+
+                </div>
+
+
+                <!-- Activation OTP -->
+
+                {% if not otp_verified %}
+
+                    <div class="form-field"
+                         style="margin-top: 25px;">
+
+                        <label for="otp">
+
+                            Six-Digit Activation OTP
+
+                        </label>
+
+                        <input type="text"
+                               id="otp"
+                               name="otp"
+                               inputmode="numeric"
+                               autocomplete="one-time-code"
+                               pattern="[0-9]{6}"
+                               maxlength="6"
+                               placeholder="Enter the OTP from your email"
+                               required>
+
+                        <p class="section-description">
+
+                            The activation OTP expires after 10 minutes.
+
+                            Wait 60 seconds before requesting
+                            a new code.
+
+                        </p>
+
+                    </div>
+
+
+                    <!-- Verify OTP Button -->
+
+                    <div class="form-actions"
+                         style="justify-content: flex-start;">
+
+                        <button type="submit"
+                                name="action"
+                                value="verify"
+                                class="submit-button">
+
+                            Verify OTP
+
+                        </button>
+
+                    </div>
+
+                {% else %}
+
+                    <!-- OTP Verification Status -->
+
+                    <div class="notice success"
+                         role="status"
+                         style="margin-top: 25px;">
+
+                        &#10003; OTP verified successfully.
+
+                    </div>
+
+                {% endif %}
+
+
+                <!-- Create Password -->
+
+                <div class="form-field"
+                     style="margin-top: 20px;">
+
+                    <label for="password">
+
+                        Create Password
+
+                    </label>
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           minlength="12"
+                           maxlength="128"
+                           autocomplete="new-password"
+                           placeholder="Create your permanent password"
+                           {% if not otp_verified %}disabled{% endif %}
+                           required>
+
+                    <p class="section-description">
+
+                        Use a unique password
+                        of at least 12 characters.
+
+                    </p>
+
+                </div>
+
+
+                <!-- Confirm Password -->
+
+                <div class="form-field"
+                     style="margin-top: 20px;">
+
+                    <label for="confirm_password">
+
+                        Confirm Password
+
+                    </label>
+
+                    <input type="password"
+                           id="confirm_password"
+                           name="confirm_password"
+                           minlength="12"
+                           maxlength="128"
+                           autocomplete="new-password"
+                           placeholder="Re-enter your password"
+                           {% if not otp_verified %}disabled{% endif %}
+                           required>
+
+                </div>
+
+
+                <!-- Username Information -->
+
+                <p class="section-description"
+                   style="margin-top: 20px;">
+
+                    A unique username will be generated from your
+                    verified full name and emailed after successful
+                    activation.
+
+                    Use that username and the password
+                    you choose to sign in.
+
+                </p>
+
+
+                <!-- Form Actions -->
+
+                <div class="form-actions">
+
+                    <a href="{{ url_for('login') }}"
+                       class="cancel-link">
+
+                        Cancel
+
+                    </a>
+
+
+                    <button type="submit"
+                            name="action"
+                            value="activate"
+                            class="submit-button"
+                            {% if not otp_verified %}disabled{% endif %}>
+
+                        Activate Account
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- Account Request Link -->
+
+        <p>
+
+            Haven't submitted an account request?
+
+            <a href="{{ url_for('request_account') }}"
+               style="color: #145343; font-weight: 600;">
+
+                Request Account Access
+
+            </a>
+
+        </p>
+
+    </main>
+
+
+    <!-- Footer -->
+
+    <footer>
+
+        Smart Polytechnic Management &amp;
+        AI Decision Support System
+
+    </footer>
+
+</body>
+
+</html>

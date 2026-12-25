@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Online Admission | Nalbari Polytechnic</title>
+
+    <link rel="icon"
+          href="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admission.css') }}">
+
+    <style>
+        #admissionForm [hidden] {
+            display: none !important;
+        }
+    </style>
+
+    <script defer
+            src="{{ url_for('static', filename='js/admission.js') }}">
+    </script>
+
+</head>
+
+<body>
+
+    <header class="admission-header">
+
+        <div class="institute-brand">
+
+            <img src="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}"
+                 alt="Nalbari Polytechnic Logo">
+
+            <div>
+
+                <h2>Nalbari Polytechnic</h2>
+
+                <p>Online Admission Portal</p>
+
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('login') }}"
+           class="back-link">
+
+            Back to Login
+
+        </a>
+
+    </header>
+
+
+    <main class="admission-container">
+
+        <section class="admission-banner">
+
+            <h1>Apply for Admission</h1>
+
+            <p>
+                Begin your academic journey at
+                Nalbari Polytechnic.
+            </p>
+
+        </section>
+
+
+        <!-- Application Tracking -->
+
+        <p style="margin-bottom: 20px;">
+
+            Already submitted an application?
+
+            <a href="{{ url_for('admission_access') }}"
+               style="color: #145343; font-weight: 600;">
+
+                Track Application
+
+            </a>
+
+        </p>
+
+
+        <div class="demo-notice">
+
+            Academic project demonstration only.
+            Use fictional information and sample documents.
+            No real admission or payment is processed.
+            Use an email address you control for OTP verification.
+
+        </div>
+
+
+        <!-- Flask Messages -->
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+
+            <div class="notice {{ category }}" role="status">
+
+                {{ message }}
+
+            </div>
+
+        {% endfor %}
+
+
+        {% if request.method == 'POST' %}
+
+            <div class="demo-notice">
+
+                Please review your details, reselect your sample
+                documents and verify your email again before submitting.
+
+            </div>
+
+        {% endif %}
+
+
+        <noscript>
+
+            <div class="notice error">
+
+                JavaScript is required to complete this admission form.
+
+            </div>
+
+        </noscript>
+
+
+        <!-- Admission Progress -->
+
+        <nav class="admission-progress"
+             aria-label="Admission application progress">
+
+            <ol class="progress-steps" id="admissionProgress">
+
+                {% for step, label in [
+                    (1, 'Personal'),
+                    (2, 'Address'),
+                    (3, 'Academic'),
+                    (4, 'Documents'),
+                    (5, 'Verify & Pay')
+                ] %}
+
+                    <li class="progress-step {% if step == 1 %}active{% endif %}"
+                        data-progress-step="{{ step }}"
+                        {% if step == 1 %}aria-current="step"{% endif %}>
+
+                        <span class="step-number">
+
+                            {{ step }}
+
+                        </span>
+
+                        <span class="step-label">
+
+                            {{ label }}
+
+                        </span>
+
+                    </li>
+
+                {% endfor %}
+
+            </ol>
+
+            <p id="stepStatus"
+               class="step-status"
+               aria-live="polite">
+
+                Step 1 of 5 — Personal Information
+
+            </p>
+
+        </nav>
+
+
+        <!-- Main Admission Form -->
+
+        <form id="admissionForm"
+              method="POST"
+              action="{{ url_for('apply_admission') }}"
+              enctype="multipart/form-data"
+              data-verification-url="{{ url_for('admission_email_verification') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+
+            <!-- ==============================================
+                 STEP 1: PERSONAL INFORMATION
+                 ============================================== -->
+
+            <section class="form-section admission-step"
+                     data-admission-step="1"
+                     aria-labelledby="step1Heading">
+
+                <h2 id="step1Heading" tabindex="-1">
+
+                    Personal Information
+
+                </h2>
+
+                <p class="section-description">
+
+                    Enter your personal and contact information.
+                    Fields marked optional may be left blank.
+
+                </p>
+
+                <div class="form-grid">
+
+                    <div class="form-field">
+
+                        <label for="full_name">Full Name</label>
+
+                        <input type="text"
+                               id="full_name"
+                               name="full_name"
+                               maxlength="100"
+                               value="{{ request.form.get('full_name', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="date_of_birth">Date of Birth</label>
+
+                        <input type="date"
+                               id="date_of_birth"
+                               name="date_of_birth"
+                               min="1900-01-01"
+                               value="{{ request.form.get('date_of_birth', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="gender">Gender</label>
+
+                        <select id="gender"
+                                name="gender"
+                                required>
+
+                            <option value="">Select Gender</option>
+
+                            {% for value, label in [
+                                ('male', 'Male'),
+                                ('female', 'Female'),
+                                ('other', 'Other'),
+                                ('prefer_not_to_disclose', 'Prefer not to disclose')
+                            ] %}
+
+                                <option value="{{ value }}"
+                                    {% if request.form.get('gender') == value %}
+                                        selected
+                                    {% endif %}>
+
+                                    {{ label }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="nationality">Nationality</label>
+
+                        <input type="text"
+                               id="nationality"
+                               name="nationality"
+                               maxlength="100"
+                               value="{{ request.form.get('nationality', 'Indian') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="father_name">Father's Name</label>
+
+                        <input type="text"
+                               id="father_name"
+                               name="father_name"
+                               maxlength="100"
+                               value="{{ request.form.get('father_name', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="mother_name">Mother's Name</label>
+
+                        <input type="text"
+                               id="mother_name"
+                               name="mother_name"
+                               maxlength="100"
+                               value="{{ request.form.get('mother_name', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="guardian_name">
+
+                            Guardian's Name (Optional)
+
+                        </label>
+
+                        <input type="text"
+                               id="guardian_name"
+                               name="guardian_name"
+                               maxlength="100"
+                               value="{{ request.form.get('guardian_name', '') }}">
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="phone">
+
+                            Primary Mobile Number
+
+                        </label>
+
+                        <input type="tel"
+                               id="phone"
+                               name="phone"
+                               maxlength="16"
+                               pattern="\+?[0-9]{7,15}"
+                               value="{{ request.form.get('phone', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="alternate_phone">
+
+                            Alternate Mobile Number (Optional)
+
+                        </label>
+
+                        <input type="tel"
+                               id="alternate_phone"
+                               name="alternate_phone"
+                               maxlength="16"
+                               pattern="\+?[0-9]{7,15}"
+                               value="{{ request.form.get('alternate_phone', '') }}">
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="email">
+
+                            Primary Email Address
+
+                        </label>
+
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               maxlength="254"
+                               value="{{ request.form.get('email', '') }}"
+                               required>
+
+                        <p class="section-description">
+
+                            Your OTP and admission updates will be sent
+                            to this email address.
+
+                        </p>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="alternate_email">
+
+                            Alternate Email Address (Optional)
+
+                        </label>
+
+                        <input type="email"
+                               id="alternate_email"
+                               name="alternate_email"
+                               maxlength="254"
+                               value="{{ request.form.get('alternate_email', '') }}">
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <a href="{{ url_for('login') }}"
+                       class="cancel-link">
+
+                        Cancel
+
+                    </a>
+
+                    <button type="button"
+                            class="submit-button"
+                            data-step-next>
+
+                        Continue
+
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================================
+                 STEP 2: ADDRESS INFORMATION
+                 ============================================== -->
+
+            {% set same_address = request.form.get('same_address') == 'yes' %}
+
+            <section class="form-section admission-step"
+                     data-admission-step="2"
+                     aria-labelledby="step2Heading"
+                     hidden>
+
+                <h2 id="step2Heading" tabindex="-1">
+
+                    Address Information
+
+                </h2>
+
+
+                <h3 class="section-subheading">
+
+                    Permanent Address
+
+                </h3>
+
+
+                <div class="form-grid">
+
+                    <div class="form-field full-width">
+
+                        <label for="permanent_address">
+
+                            House No. / Village / Street / Locality
+
+                        </label>
+
+                        <textarea id="permanent_address"
+                                  name="permanent_address"
+                                  rows="3"
+                                  maxlength="500"
+                                  required>{{ request.form.get('permanent_address', '') }}</textarea>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="permanent_state">State</label>
+
+                        <input type="text"
+                               id="permanent_state"
+                               name="permanent_state"
+                               maxlength="100"
+                               value="{{ request.form.get('permanent_state', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="permanent_district">District</label>
+
+                        <input type="text"
+                               id="permanent_district"
+                               name="permanent_district"
+                               maxlength="100"
+                               value="{{ request.form.get('permanent_district', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="permanent_pin_code">PIN Code</label>
+
+                        <input type="text"
+                               id="permanent_pin_code"
+                               name="permanent_pin_code"
+                               inputmode="numeric"
+                               maxlength="6"
+                               pattern="[0-9]{6}"
+                               value="{{ request.form.get('permanent_pin_code', '') }}"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <h3 class="section-subheading">
+
+                    Present Address
+
+                </h3>
+
+
+                <label class="declaration same-address">
+
+                    <input type="checkbox"
+                           id="same_address"
+                           name="same_address"
+                           value="yes"
+                           {% if same_address %}checked{% endif %}>
+
+                    Present address is the same as permanent address.
+
+                </label>
+
+
+                <div class="form-grid"
+                     id="presentAddressFields">
+
+                    <div class="form-field full-width">
+
+                        <label for="present_address">
+
+                            House No. / Village / Street / Locality
+
+                        </label>
+
+                        <textarea id="present_address"
+                                  name="present_address"
+                                  rows="3"
+                                  maxlength="500"
+                                  {% if same_address %}readonly{% else %}required{% endif %}>{{ request.form.get('permanent_address', '') if same_address else request.form.get('present_address', '') }}</textarea>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="present_state">State</label>
+
+                        <input type="text"
+                               id="present_state"
+                               name="present_state"
+                               maxlength="100"
+                               value="{{ request.form.get('permanent_state', '') if same_address else request.form.get('present_state', '') }}"
+                               {% if same_address %}readonly{% else %}required{% endif %}>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="present_district">District</label>
+
+                        <input type="text"
+                               id="present_district"
+                               name="present_district"
+                               maxlength="100"
+                               value="{{ request.form.get('permanent_district', '') if same_address else request.form.get('present_district', '') }}"
+                               {% if same_address %}readonly{% else %}required{% endif %}>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="present_pin_code">PIN Code</label>
+
+                        <input type="text"
+                               id="present_pin_code"
+                               name="present_pin_code"
+                               inputmode="numeric"
+                               maxlength="6"
+                               pattern="[0-9]{6}"
+                               value="{{ request.form.get('permanent_pin_code', '') if same_address else request.form.get('present_pin_code', '') }}"
+                               {% if same_address %}readonly{% else %}required{% endif %}>
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <button type="button"
+                            class="cancel-link"
+                            data-step-back>
+
+                        Back
+
+                    </button>
+
+                    <button type="button"
+                            class="submit-button"
+                            data-step-next>
+
+                        Continue
+
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================================
+                 STEP 3: ACADEMIC INFORMATION
+                 ============================================== -->
+
+            {% set has_class_12 = (
+                request.form.get('has_class_12') == 'yes'
+                or request.form.get('class_12_board')
+                or request.form.get('class_12_passing_year')
+                or request.form.get('class_12_percentage')
+            ) %}
+
+            {% set pwd_selected = request.form.get('pwd_status') == 'yes' %}
+
+            {% set category_required = request.form.get('category', '') in [
+                'obc', 'mobc', 'sc', 'st_p', 'st_h', 'ews'
+            ] %}
+
+
+            <section class="form-section admission-step"
+                     data-admission-step="3"
+                     aria-labelledby="step3Heading"
+                     hidden>
+
+                <h2 id="step3Heading" tabindex="-1">
+
+                    Academic Information
+
+                </h2>
+
+
+                <div class="form-grid">
+
+                    <div class="form-field">
+
+                        <label for="department_id">
+
+                            Diploma Programme
+
+                        </label>
+
+                        <select id="department_id"
+                                name="department_id"
+                                required>
+
+                            <option value="" data-fee="">
+
+                                Select Programme
+
+                            </option>
+
+                            {% for department in departments %}
+
+                                <option value="{{ department.department_id }}"
+                                        data-fee="{{ department.annual_demo_fee if department.annual_demo_fee is not none else '' }}"
+                                    {% if request.form.get('department_id', '') == (department.department_id | string) %}
+
+                                        selected
+
+                                    {% endif %}>
+
+                                    {{ department.department_name }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                        <p class="section-description"
+                           id="programmeFeeHint"
+                           aria-live="polite">
+
+                            Select a programme to view the annual fee.
+
+                        </p>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="previous_institute">
+
+                            Previous School / Institute
+
+                        </label>
+
+                        <input type="text"
+                               id="previous_institute"
+                               name="previous_institute"
+                               maxlength="150"
+                               value="{{ request.form.get('previous_institute', '') }}"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Class 10 Qualification -->
+
+                <h3 class="section-subheading">
+
+                    Class 10 Qualification
+
+                </h3>
+
+
+                <div class="form-grid">
+
+                    <div class="form-field">
+
+                        <label for="class_10_board">
+
+                            Board / Examination Authority
+
+                        </label>
+
+                        <input type="text"
+                               id="class_10_board"
+                               name="class_10_board"
+                               maxlength="100"
+                               value="{{ request.form.get('class_10_board', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="class_10_passing_year">
+
+                            Passing Year
+
+                        </label>
+
+                        <input type="text"
+                               id="class_10_passing_year"
+                               name="class_10_passing_year"
+                               inputmode="numeric"
+                               maxlength="4"
+                               pattern="[0-9]{4}"
+                               value="{{ request.form.get('class_10_passing_year', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="class_10_roll_number">
+
+                            Roll Number
+
+                        </label>
+
+                        <input type="text"
+                               id="class_10_roll_number"
+                               name="class_10_roll_number"
+                               maxlength="50"
+                               value="{{ request.form.get('class_10_roll_number', '') }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="class_10_percentage">
+
+                            Percentage
+
+                        </label>
+
+                        <input type="number"
+                               id="class_10_percentage"
+                               name="class_10_percentage"
+                               min="0"
+                               max="100"
+                               step="0.01"
+                               value="{{ request.form.get('class_10_percentage', '') }}"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Class 12 Qualification -->
+
+                <h3 class="section-subheading">
+
+                    Class 12 Qualification (If Applicable)
+
+                </h3>
+
+
+                <label class="declaration">
+
+                    <input type="checkbox"
+                           id="has_class_12"
+                           name="has_class_12"
+                           value="yes"
+                           {% if has_class_12 %}checked{% endif %}>
+
+                    I have completed Class 12.
+
+                </label>
+
+
+                <div class="form-grid"
+                     id="class12Fields"
+                     {% if not has_class_12 %}hidden{% endif %}>
+
+                    <div class="form-field">
+
+                        <label for="class_12_board">
+
+                            Board / Examination Authority
+
+                        </label>
+
+                        <input type="text"
+                               id="class_12_board"
+                               name="class_12_board"
+                               maxlength="100"
+                               value="{{ request.form.get('class_12_board', '') }}"
+                               data-required-when-active
+                               {% if has_class_12 %}required{% else %}disabled{% endif %}>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="class_12_passing_year">
+
+                            Passing Year
+
+                        </label>
+
+                        <input type="text"
+                               id="class_12_passing_year"
+                               name="class_12_passing_year"
+                               inputmode="numeric"
+                               maxlength="4"
+                               pattern="[0-9]{4}"
+                               value="{{ request.form.get('class_12_passing_year', '') }}"
+                               data-required-when-active
+                               {% if has_class_12 %}required{% else %}disabled{% endif %}>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="class_12_percentage">
+
+                            Percentage
+
+                        </label>
+
+                        <input type="number"
+                               id="class_12_percentage"
+                               name="class_12_percentage"
+                               min="0"
+                               max="100"
+                               step="0.01"
+                               value="{{ request.form.get('class_12_percentage', '') }}"
+                               data-required-when-active
+                               {% if has_class_12 %}required{% else %}disabled{% endif %}>
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-field">
+
+                    <label for="additional_qualification">
+
+                        Additional Qualifications (Optional)
+
+                    </label>
+
+                    <textarea id="additional_qualification"
+                              name="additional_qualification"
+                              rows="3"
+                              maxlength="300"
+                              placeholder="Previous diploma or other completed qualifications">{{ request.form.get('additional_qualification', '') }}</textarea>
+
+                </div>
+
+
+                <!-- Category and Disability Information -->
+
+                <h3 class="section-subheading">
+
+                    Category and Accessibility Information
+
+                </h3>
+
+
+                <div class="form-grid">
+
+                    <div class="form-field">
+
+                        <label for="category">Category</label>
+
+                        <select id="category"
+                                name="category"
+                                required>
+
+                            <option value="">Select Category</option>
+
+                            {% for value, label in [
+                                ('general', 'General'),
+                                ('obc', 'OBC'),
+                                ('mobc', 'MOBC'),
+                                ('sc', 'SC'),
+                                ('st_p', 'ST(P)'),
+                                ('st_h', 'ST(H)'),
+                                ('ews', 'EWS'),
+                                ('prefer_not_to_disclose', 'Prefer not to disclose')
+                            ] %}
+
+                                <option value="{{ value }}"
+                                    {% if request.form.get('category') == value %}
+                                        selected
+                                    {% endif %}>
+
+                                    {{ label }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                        <p class="section-description">
+
+                            A sample supporting certificate is required
+                            when claiming category benefits.
+
+                        </p>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="pwd_status">
+
+                            Person with Disability (PwD)
+
+                        </label>
+
+                        <select id="pwd_status"
+                                name="pwd_status"
+                                required>
+
+                            <option value="">Select an Option</option>
+
+                            {% for value, label in [
+                                ('yes', 'Yes'),
+                                ('no', 'No'),
+                                ('prefer_not_to_disclose', 'Prefer not to disclose')
+                            ] %}
+
+                                <option value="{{ value }}"
+                                    {% if request.form.get('pwd_status') == value %}
+                                        selected
+                                    {% endif %}>
+
+                                    {{ label }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-grid"
+                     id="pwdDetails"
+                     {% if not pwd_selected %}hidden{% endif %}>
+
+                    <div class="form-field">
+
+                        <label for="disability_type">
+
+                            Type of Disability
+
+                        </label>
+
+                        <select id="disability_type"
+                                name="disability_type"
+                                data-required-when-active
+                                {% if pwd_selected %}required{% else %}disabled{% endif %}>
+
+                            <option value="">Select Disability Type</option>
+
+                            {% for value in [
+                                'Blindness',
+                                'Low vision',
+                                'Hearing impairment',
+                                'Locomotor disability',
+                                'Multiple disabilities',
+                                'Other'
+                            ] %}
+
+                                <option value="{{ value }}"
+                                    {% if request.form.get('disability_type') == value %}
+                                        selected
+                                    {% endif %}>
+
+                                    {{ value }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="assistance_required">
+
+                            Special Assistance Required (Optional)
+
+                        </label>
+
+                        <textarea id="assistance_required"
+                                  name="assistance_required"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="Describe any accessibility or accommodation needs"
+                                  {% if not pwd_selected %}disabled{% endif %}>{{ request.form.get('assistance_required', '') }}</textarea>
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <button type="button"
+                            class="cancel-link"
+                            data-step-back>
+
+                        Back
+
+                    </button>
+
+                    <button type="button"
+                            class="submit-button"
+                            data-step-next>
+
+                        Continue
+
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================================
+                 STEP 4: DOCUMENT UPLOAD
+                 ============================================== -->
+
+            <section class="form-section admission-step"
+                     data-admission-step="4"
+                     aria-labelledby="step4Heading"
+                     hidden>
+
+                <h2 id="step4Heading" tabindex="-1">
+
+                    Upload Documents
+
+                </h2>
+
+                <p class="section-description">
+
+                    Photograph and signature: JPG, JPEG or PNG.
+                    Identity sample and certificates: PDF.
+                    Maximum file size: 2 MB each.
+                    Upload sample documents only.
+
+                </p>
+
+
+                <h3 class="section-subheading">
+
+                    Photograph, Signature and Identity
+
+                </h3>
+
+
+                <div class="form-grid">
+
+                    <div class="form-field">
+
+                        <label for="photograph">
+
+                            Passport-Size Sample Photograph
+
+                        </label>
+
+                        <input type="file"
+                               id="photograph"
+                               name="photograph"
+                               accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                               data-max-bytes="2097152"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="signature">
+
+                            Sample Student Signature
+
+                        </label>
+
+                        <input type="file"
+                               id="signature"
+                               name="signature"
+                               accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                               data-max-bytes="2097152"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="government_id_document">
+
+                            Sample Government Identity Document (PDF)
+
+                        </label>
+
+                        <input type="file"
+                               id="government_id_document"
+                               name="government_id_document"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <h3 class="section-subheading">
+
+                    Academic Documents
+
+                </h3>
+
+
+                <div class="form-grid">
+
+                    <div class="form-field">
+
+                        <label for="class_10_document">
+
+                            Class 10 Marksheet
+
+                        </label>
+
+                        <input type="file"
+                               id="class_10_document"
+                               name="class_10_document"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152"
+                               required>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="class_10_certificate">
+
+                            Class 10 Passing Certificate
+
+                        </label>
+
+                        <input type="file"
+                               id="class_10_certificate"
+                               name="class_10_certificate"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-grid"
+                     id="class12Documents"
+                     {% if not has_class_12 %}hidden{% endif %}>
+
+                    <div class="form-field">
+
+                        <label for="class_12_document">
+
+                            Class 12 Marksheet
+
+                        </label>
+
+                        <input type="file"
+                               id="class_12_document"
+                               name="class_12_document"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152"
+                               data-required-when-active
+                               {% if has_class_12 %}required{% else %}disabled{% endif %}>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="class_12_certificate">
+
+                            Class 12 Passing Certificate
+
+                        </label>
+
+                        <input type="file"
+                               id="class_12_certificate"
+                               name="class_12_certificate"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152"
+                               data-required-when-active
+                               {% if has_class_12 %}required{% else %}disabled{% endif %}>
+
+                    </div>
+
+                </div>
+
+
+                <h3 class="section-subheading">
+
+                    Supporting Documents
+
+                </h3>
+
+
+                <div class="form-grid">
+
+                    <div class="form-field"
+                         id="categoryCertificateField"
+                         {% if not category_required %}hidden{% endif %}>
+
+                        <label for="category_certificate">
+
+                            Sample Category / EWS Certificate
+
+                        </label>
+
+                        <input type="file"
+                               id="category_certificate"
+                               name="category_certificate"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152"
+                               data-required-when-active
+                               {% if category_required %}required{% else %}disabled{% endif %}>
+
+                    </div>
+
+
+                    <div class="form-field"
+                         id="disabilityCertificateField"
+                         {% if not pwd_selected %}hidden{% endif %}>
+
+                        <label for="disability_certificate">
+
+                            Sample Disability Certificate
+
+                        </label>
+
+                        <input type="file"
+                               id="disability_certificate"
+                               name="disability_certificate"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152"
+                               data-required-when-active
+                               {% if pwd_selected %}required{% else %}disabled{% endif %}>
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="additional_qualification_document">
+
+                            Additional Qualification Certificate (Optional)
+
+                        </label>
+
+                        <input type="file"
+                               id="additional_qualification_document"
+                               name="additional_qualification_document"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152">
+
+                    </div>
+
+
+                    <div class="form-field">
+
+                        <label for="previous_diploma_document">
+
+                            Previous Diploma Certificate (Optional)
+
+                        </label>
+
+                        <input type="file"
+                               id="previous_diploma_document"
+                               name="previous_diploma_document"
+                               accept=".pdf,application/pdf"
+                               data-max-bytes="2097152">
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <button type="button"
+                            class="cancel-link"
+                            data-step-back>
+
+                        Back
+
+                    </button>
+
+                    <button type="button"
+                            class="submit-button"
+                            data-step-next>
+
+                        Continue
+
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================================
+                 STEP 5: EMAIL VERIFICATION AND PAYMENT
+                 ============================================== -->
+
+            <section class="form-section admission-step"
+                     data-admission-step="5"
+                     aria-labelledby="step5Heading"
+                     hidden>
+
+                <h2 id="step5Heading" tabindex="-1">
+
+                    Email Verification &amp; Fee Payment
+
+                </h2>
+
+
+                <!-- Email Verification -->
+
+                <div class="verification-panel"
+                     id="verificationPanel">
+
+                    <h3 class="section-subheading">
+
+                        Verify Your Email Address
+
+                    </h3>
+
+                    <p class="section-description">
+
+                        Verify your registered email address before
+                        completing the simulated payment.
+
+                        To change this address, return to Personal Information.
+
+                    </p>
+
+
+                    <p class="verification-email-label">
+
+                        <strong>Email:</strong>
+
+                        <span id="verificationEmail">
+
+                            {{ request.form.get('email', '') or 'Not entered' }}
+
+                        </span>
+
+                    </p>
+
+
+                    <div class="verification-actions">
+
+                        <button type="button"
+                                id="sendOtp"
+                                class="submit-button">
+
+                            Send OTP
+
+                        </button>
+
+                    </div>
+
+
+                    <div id="otpFields" hidden>
+
+                        <div class="form-field">
+
+                            <label for="email_otp">
+
+                                Enter Six-Digit OTP
+
+                            </label>
+
+                            <input type="text"
+                                   id="email_otp"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   maxlength="6"
+                                   pattern="[0-9]{6}"
+                                   placeholder="Enter verification code"
+                                   aria-describedby="otpHelp">
+
+                            <p id="otpHelp"
+                               class="section-description">
+
+                                The OTP expires after 10 minutes.
+                                Submit the application within
+                                30 minutes of verification.
+
+                            </p>
+
+                        </div>
+
+
+                        <button type="button"
+                                id="verifyOtp"
+                                class="submit-button">
+
+                            Verify Email
+
+                        </button>
+
+                    </div>
+
+
+                    <p id="otpStatus"
+                       class="verification-status"
+                       role="status"
+                       aria-live="polite"></p>
+
+                </div>
+
+
+                <!-- Admission Fee Summary -->
+
+                <div class="payment-summary"
+                     id="paymentSummary">
+
+                    <h3 class="section-subheading">
+
+                        Annual Admission Fee
+
+                    </h3>
+
+
+                    <dl class="fee-details">
+
+                        <div class="fee-row">
+
+                            <dt>Diploma Programme</dt>
+
+                            <dd id="paymentProgramme">
+
+                                Not selected
+
+                            </dd>
+
+                        </div>
+
+
+                        <div class="fee-row">
+
+                            <dt>Academic Year</dt>
+
+                            <dd>First Year</dd>
+
+                        </div>
+
+
+                        <div class="fee-row">
+
+                            <dt>Annual Demonstration Fee</dt>
+
+                            <dd id="annualFee">—</dd>
+
+                        </div>
+
+
+                        <div class="fee-row fee-total">
+
+                            <dt>Total Payable</dt>
+
+                            <dd id="totalFee">—</dd>
+
+                        </div>
+
+                    </dl>
+
+
+                    <div class="demo-notice">
+
+                        This is a simulated payment.
+                        No actual money will be deducted.
+                        These are academic project fees,
+                        not official institutional fees.
+
+                    </div>
+
+
+                    <label class="declaration">
+
+                        <input type="checkbox"
+                               id="payment_confirmed"
+                               name="payment_confirmed"
+                               value="yes"
+                               required
+                               disabled>
+
+                        I confirm the simulated annual admission fee payment.
+
+                    </label>
+
+                </div>
+
+
+                <!-- Final Declaration -->
+
+                <label class="declaration">
+
+                    <input type="checkbox"
+                           id="declaration"
+                           name="declaration"
+                           value="yes"
+                           required
+                           {% if request.form.get('declaration') == 'yes' %}checked{% endif %}>
+
+                    I understand that this is an academic demonstration,
+                    have provided fictional information and sample documents,
+                    and agree to submit the application for administrator review.
+
+                </label>
+
+
+                <p id="formStatus"
+                   class="section-description"
+                   role="status"
+                   aria-live="polite">
+
+                    Verify your email and confirm the simulated payment
+                    to submit your application.
+
+                </p>
+
+
+                <div class="form-actions">
+
+                    <button type="button"
+                            class="cancel-link"
+                            data-step-back>
+
+                        Back
+
+                    </button>
+
+                    <button type="submit"
+                            id="submitApplication"
+                            class="submit-button"
+                            disabled>
+
+                        Pay &amp; Submit Application
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </form>
+
+    </main>
+
+
+    <footer>
+
+        Smart Polytechnic Management &amp;
+        AI Decision Support System
+
+    </footer>
+
+</body>
+
+</html>

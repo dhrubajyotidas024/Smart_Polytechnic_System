@@ -1,0 +1,19 @@
+Feedback,Expected_Sentiment,Cleaned_Feedback,Predicted_Sentiment,Agreement
+The teacher explains every topic very clearly.,Positive,the teacher explains every topic very clearly.,Positive,True
+Practical classes are very helpful.,Positive,practical classes are very helpful.,Positive,True
+The faculty provides excellent study materials.,Positive,the faculty provides excellent study materials.,Positive,True
+The teacher encourages students to ask questions.,Positive,the teacher encourages students to ask questions.,Positive,True
+I really enjoy the programming classes.,Positive,i really enjoy the programming classes.,Positive,True
+The teacher is supportive and helpful.,Positive,the teacher is supportive and helpful.,Positive,True
+The teacher does not explain concepts properly.,Negative,the teacher does not explain concepts properly.,Negative,True
+Practical classes are rarely conducted.,Negative,practical classes are rarely conducted.,Negative,True
+The teaching methodology is difficult to understand.,Negative,the teaching methodology is difficult to understand.,Positive,False
+The teacher ignores student doubts.,Negative,the teacher ignores student doubts.,Negative,True
+We do not receive enough study materials.,Negative,we do not receive enough study materials.,Negative,True
+The lectures are boring and confusing.,Negative,the lectures are boring and confusing.,Negative,True
+We completed three chapters this semester.,Neutral,we completed three chapters this semester.,Positive,False
+The teacher conducted a class test yesterday.,Neutral,the teacher conducted a class test yesterday.,Negative,False
+Practical classes are held on Mondays.,Neutral,practical classes are held on mondays.,Negative,False
+The teacher follows the prescribed syllabus.,Neutral,the teacher follows the prescribed syllabus.,Negative,False
+We have two assignments this month.,Neutral,we have two assignments this month.,Positive,False
+The subject includes theory and practical lessons.,Neutral,the subject includes theory and practical lessons.,Negative,False

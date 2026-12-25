@@ -1,0 +1,784 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Management{% endblock %}
+
+{% block heading %}Academic Management{% endblock %}
+
+{% block content %}
+
+
+<!-- Welcome Banner -->
+
+<section class="welcome-banner">
+
+    <h1>Academic Management</h1>
+
+    {% if current_term %}
+
+        <p>
+            Academic Year: {{ current_term.academic_year }} |
+            {{ current_term.term_kind }} Semester
+        </p>
+
+    {% else %}
+
+        <p>No active academic term.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Flash Messages -->
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+
+    <div class="form-notice {{ category }}" role="status">
+
+        {{ message }}
+
+    </div>
+
+{% endfor %}
+
+
+{% if current_term and current_term.is_demo %}
+
+    <div class="admission-verification-notice">
+
+        Academic demonstration: the current term is a demonstration term.
+        Eligibility must be reviewed by the administrator before promotion.
+
+    </div>
+
+{% endif %}
+
+
+<!-- Academic Statistics -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+
+        <p class="stat-label">Current Students</p>
+
+        <h2 class="stat-value">{{ stats.current_students }}</h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Active Batches</p>
+
+        <h2 class="stat-value">{{ stats.active_batches }}</h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Total Student Records</p>
+
+        <h2 class="stat-value">{{ stats.total_students }}</h2>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <p class="stat-label">Archived Demo Students</p>
+
+        <h2 class="stat-value">{{ stats.archived_students }}</h2>
+
+    </div>
+
+</section>
+
+
+<!-- Current Academic Cycle -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Current Academic Cycle</h2>
+
+        <p>Department-wise student batches for the active term.</p>
+
+    </div>
+
+
+    {% if current_term %}
+
+        <p style="margin-bottom: 16px;">
+
+            <strong>
+                {{ current_term.academic_year }} |
+                {{ current_term.term_kind }} Semester
+            </strong>
+
+            <span class="status-active">Active</span>
+
+        </p>
+
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Department</th>
+
+                        {% for semester in ([1, 3, 5] if current_term.term_kind == 'Odd' else [2, 4, 6]) %}
+
+                            <th scope="col">Semester {{ semester }}</th>
+
+                        {% endfor %}
+
+                        <th scope="col">Total</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for group in batches | groupby('department_code') %}
+
+                        <tr>
+
+                            <td>{{ group.grouper }}</td>
+
+                            {% for batch in group.list %}
+
+                                <td>{{ batch.student_count }}</td>
+
+                            {% endfor %}
+
+                            <td>
+                                {{ group.list | sum(attribute='student_count') }}
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+
+                            <td colspan="5">No departments found.</td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>No active term is configured.</p>
+
+    {% endif %}
+
+
+    <p class="stat-label" style="margin-top: 16px;">
+
+        Awaiting matching semester cycle: {{ stats.waiting_students }} |
+        On hold: {{ stats.held_students }} |
+        Programme completed: {{ stats.completed_students }}
+
+    </p>
+
+</section>
+
+
+<!-- Semester Promotion -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Semester Promotion</h2>
+
+        <p>Review eligibility before starting the next academic term.</p>
+
+    </div>
+
+
+    {% if current_term %}
+
+        <p>
+
+            <strong>Next term:</strong>
+
+            {{ next_year }} | {{ next_kind }} Semester
+
+        </p>
+
+
+        <p class="stat-label" style="margin-top: 8px;">
+
+            {% if current_term.term_kind == 'Odd' %}
+
+                Semester 1 → 2, Semester 3 → 4, Semester 5 → 6
+
+            {% else %}
+
+                Semester 2 → 3, Semester 4 → 5,
+                eligible Semester 6 students complete the programme.
+
+            {% endif %}
+
+        </p>
+
+
+        <details style="margin-top: 20px;">
+
+            <summary class="secondary-button"
+                     style="display: list-item; cursor: pointer;">
+
+                Review students for promotion
+
+            </summary>
+
+
+            <form id="promotionForm"
+                  method="POST"
+                  action="{{ url_for('advance_academic_term') }}"
+                  style="margin-top: 20px;">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="term_id"
+                       value="{{ current_term.term_id }}">
+
+
+                {% for student in students %}
+
+                    <input type="hidden"
+                           name="reviewed_student_ids"
+                           value="{{ student.student_id }}">
+
+                {% endfor %}
+
+
+                <div class="admission-verification-notice">
+
+                    <strong>Important:</strong>
+
+                    Select only students whose eligibility has been verified.
+                    Unselected current students will be placed on hold.
+                    Previous records are preserved; new attendance and marks
+                    will not be generated automatically.
+
+                </div>
+
+
+                {% for department in students | groupby('department_code') %}
+
+                    {% for batch in department.list | groupby('semester') %}
+
+                        <details data-promotion-batch
+                                 style="border: 1px solid var(--border);
+                                        border-radius: 8px;
+                                        margin-bottom: 12px;">
+
+                            <summary style="padding: 14px; cursor: pointer;">
+
+                                <strong>
+
+                                    {{ department.grouper }} |
+                                    Semester {{ batch.grouper }}
+
+                                </strong>
+
+                                <span class="stat-label">
+
+                                    ({{ batch.list | length }} students)
+
+                                </span>
+
+                            </summary>
+
+
+                            <div style="padding: 14px;">
+
+                                <div data-batch-controls hidden>
+
+                                    <div class="action-group"
+                                         style="margin-bottom: 12px;">
+
+                                        <button type="button"
+                                                class="secondary-button"
+                                                data-batch-selection="select">
+
+                                            Select all in this batch
+
+                                        </button>
+
+
+                                        <button type="button"
+                                                class="secondary-button"
+                                                data-batch-selection="clear">
+
+                                            Clear selection
+
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="table-wrapper">
+
+                                    <table class="data-table">
+
+                                        <thead>
+
+                                            <tr>
+
+                                                <th scope="col">Eligible</th>
+                                                <th scope="col">Roll No.</th>
+                                                <th scope="col">Student</th>
+                                                <th scope="col">Enrolled Subjects</th>
+                                                <th scope="col">Next Step if Eligible</th>
+
+                                            </tr>
+
+                                        </thead>
+
+
+                                        <tbody>
+
+                                            {% for student in batch.list %}
+
+                                                <tr>
+
+                                                    <td>
+
+                                                        <input type="checkbox"
+                                                               name="eligible_student_ids"
+                                                               value="{{ student.student_id }}"
+                                                               aria-label="Confirm eligibility for {{ student.full_name }} ({{ student.roll_number }})"
+                                                               style="accent-color: var(--primary);">
+
+                                                    </td>
+
+
+                                                    <td>{{ student.roll_number }}</td>
+
+                                                    <td>{{ student.full_name }}</td>
+
+                                                    <td>{{ student.enrolled_subject_count }}</td>
+
+
+                                                    <td>
+
+                                                        {% if student.semester == 6 %}
+
+                                                            Complete programme
+
+                                                        {% else %}
+
+                                                            Semester {{ student.semester + 1 }}
+
+                                                        {% endif %}
+
+                                                    </td>
+
+                                                </tr>
+
+                                            {% endfor %}
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                            </div>
+
+                        </details>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>No current students require review.</p>
+
+                {% endfor %}
+
+
+                <p id="promotionSelectionSummary"
+                   class="stat-label"
+                   aria-live="polite"
+                   style="margin-top: 16px;"
+                   hidden>
+                </p>
+
+
+                <!-- Promotion Confirmation -->
+
+                <label class="verification-checkbox">
+
+                    <input type="checkbox"
+                           name="review_confirmed"
+                           value="yes"
+                           required>
+
+                    I have reviewed student eligibility and understand
+                    that unselected current students will be placed on hold.
+
+                </label>
+
+
+                <div class="management-field"
+                     style="margin-top: 20px;">
+
+                    <label for="confirmation">
+
+                        Type ADVANCE to confirm
+
+                    </label>
+
+                    <input id="confirmation"
+                           type="text"
+                           name="confirmation"
+                           pattern="ADVANCE"
+                           autocomplete="off"
+                           required>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            class="reject-button">
+
+                        Advance Academic Term
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </details>
+
+    {% else %}
+
+        <p>
+            Semester promotion is unavailable without an active academic term.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Students on Hold -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Students on Hold</h2>
+
+        <p>Resume enrollment only after verifying eligibility.</p>
+
+    </div>
+
+
+    {% if held_students %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Roll No.</th>
+                        <th scope="col">Student</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">Semester</th>
+                        <th scope="col">Action</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for student in held_students %}
+
+                        <tr>
+
+                            <td>{{ student.roll_number }}</td>
+
+                            <td>{{ student.full_name }}</td>
+
+                            <td>{{ student.department_code }}</td>
+
+                            <td>{{ student.semester }}</td>
+
+
+                            <td>
+
+                                {% if current_term and
+                                      current_term.term_kind == ('Odd' if student.semester % 2 else 'Even') %}
+
+                                    <form method="POST"
+                                          action="{{ url_for('resume_academic_student', student_id=student.student_id) }}">
+
+                                        <input type="hidden"
+                                               name="csrf_token"
+                                               value="{{ csrf_token() }}">
+
+
+                                        <label class="verification-checkbox"
+                                               style="margin-top: 0;">
+
+                                            <input type="checkbox"
+                                                   name="confirmed"
+                                                   value="yes"
+                                                   required>
+
+                                            Eligibility verified
+
+                                        </label>
+
+
+                                        <button type="submit"
+                                                class="secondary-button"
+                                                style="margin-top: 8px;">
+
+                                            Resume Enrollment
+
+                                        </button>
+
+                                    </form>
+
+                                {% else %}
+
+                                    <span class="status-pending">
+
+                                        Awaiting matching cycle
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>No students are currently on hold.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Academic Term History -->
+
+<section class="content-panel">
+
+    <div class="panel-heading">
+
+        <h2>Academic Term History</h2>
+
+        <p>
+            Previous terms remain available without changing
+            their academic records.
+        </p>
+
+    </div>
+
+
+    {% if terms %}
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Academic Year</th>
+                        <th scope="col">Semester Cycle</th>
+                        <th scope="col">Term ID</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Status</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for term in terms %}
+
+                        <tr>
+
+                            <td>{{ term.academic_year }}</td>
+
+                            <td>{{ term.term_kind }}</td>
+
+                            <td>{{ term.term_id }}</td>
+
+                            <td>
+
+                                {{ 'Demonstration' if term.is_demo else 'Regular' }}
+
+                            </td>
+
+
+                            <td>
+
+                                {% if term.is_current %}
+
+                                    <span class="status-active">
+
+                                        Active
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-pending">
+
+                                        Inactive
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <p>No academic terms have been recorded.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- Batch Selection JavaScript -->
+
+<script>
+
+    (() => {
+
+        const form = document.getElementById("promotionForm");
+
+        if (!form) return;
+
+
+        const boxes = form.querySelectorAll(
+            'input[name="eligible_student_ids"]'
+        );
+
+        const summary = document.getElementById(
+            "promotionSelectionSummary"
+        );
+
+
+        function updateSummary() {
+
+            const selected = Array.from(boxes).filter(
+                box => box.checked
+            ).length;
+
+            summary.textContent = selected + " of " + boxes.length +
+                " students selected. " + (boxes.length - selected) +
+                " will be placed on hold if you advance.";
+
+            summary.hidden = false;
+
+        }
+
+
+        form.querySelectorAll("[data-batch-controls]").forEach(controls => {
+
+            controls.hidden = false;
+
+        });
+
+
+        form.querySelectorAll("[data-batch-selection]").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const batch = button.closest("[data-promotion-batch]");
+
+                const checked = button.dataset.batchSelection === "select";
+
+                batch.querySelectorAll(
+                    'input[name="eligible_student_ids"]'
+                ).forEach(box => {
+
+                    box.checked = checked;
+
+                });
+
+                updateSummary();
+
+            });
+
+        });
+
+
+        boxes.forEach(box => {
+
+            box.addEventListener("change", updateSummary);
+
+        });
+
+
+        updateSummary();
+
+    })();
+
+</script>
+
+
+{% endblock %}

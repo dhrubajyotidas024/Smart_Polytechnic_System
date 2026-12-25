@@ -1,0 +1,9 @@
+# Optional: install in a SEPARATE virtual environment for the notebooks.
+# These are not required to run the Flask portal with the saved models.
+-r requirements-runtime.txt
+ipykernel==7.4.0
+matplotlib==3.11.2
+seaborn==0.13.2
+# SHAP version recorded in training metadata; not verified on the owner's
+# current Windows environment. See README.md if installation fails.
+shap==0.52.0

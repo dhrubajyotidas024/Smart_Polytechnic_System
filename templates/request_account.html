@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Request Account | Nalbari Polytechnic</title>
+
+    <link rel="icon"
+          href="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admission.css') }}">
+
+</head>
+
+<body>
+
+    <!-- Header -->
+
+    <header class="admission-header">
+
+        <div class="institute-brand">
+
+            <img src="{{ url_for('static', filename='images/nalbari_polytechnic_logo.jpg') }}"
+                 alt="Nalbari Polytechnic Logo">
+
+            <div>
+
+                <h2>Nalbari Polytechnic</h2>
+
+                <p>Academic Account Portal</p>
+
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('login') }}"
+           class="back-link">
+
+            Back to Login
+
+        </a>
+
+    </header>
+
+
+    <main class="admission-container"
+          style="max-width: 700px;">
+
+
+        <!-- Welcome Banner -->
+
+        <section class="admission-banner">
+
+            <h1>Request Account Access</h1>
+
+            <p>
+
+                Request your student or faculty
+                academic portal account.
+
+            </p>
+
+        </section>
+
+
+        <!-- Demonstration Notice -->
+
+        <div class="demo-notice">
+
+            Academic project demonstration only.
+
+            Use the access code sent to your registered email.
+
+            Do not share your code or use it as a login password.
+
+        </div>
+
+
+        <!-- Flask Messages -->
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+
+            <div class="notice {{ category }}" role="status">
+
+                {{ message }}
+
+            </div>
+
+        {% endfor %}
+
+
+        <!-- Account Request Form -->
+
+        <section class="form-section">
+
+            <h2>Verified Membership Details</h2>
+
+            <p class="section-description">
+
+                Students should enter their admission
+                or institutional ID.
+
+                Faculty members should enter their
+                verified employee ID.
+
+                Account requests are available only
+                to verified members with a valid access code.
+
+            </p>
+
+
+            <form method="POST"
+                  action="{{ url_for('request_account') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+
+                <!-- Institutional ID -->
+
+                <div class="form-field">
+
+                    <label for="institution_id">
+
+                        Institutional ID
+
+                    </label>
+
+                    <input type="text"
+                           id="institution_id"
+                           name="institution_id"
+                           maxlength="30"
+                           value="{{ request.form.get('institution_id', '') }}"
+                           placeholder="Admission number or employee ID"
+                           required>
+
+                </div>
+
+
+                <!-- Registered Email -->
+
+                <div class="form-field"
+                     style="margin-top: 20px;">
+
+                    <label for="email">
+
+                        Registered Email Address
+
+                    </label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           maxlength="254"
+                           value="{{ request.form.get('email', '') }}"
+                           placeholder="Email registered with the institute"
+                           required>
+
+                </div>
+
+
+                <!-- Account Access Code -->
+
+                <div class="form-field"
+                     style="margin-top: 20px;">
+
+                    <label for="access_code">
+
+                        Account Access Code
+
+                    </label>
+
+                    <input type="password"
+                           id="access_code"
+                           name="access_code"
+                           autocomplete="off"
+                           minlength="35"
+                           maxlength="35"
+                           placeholder="Enter your emailed NP- access code"
+                           required>
+
+                    <p class="section-description">
+
+                        The code is case-sensitive
+                        and can be used once.
+
+                    </p>
+
+                </div>
+
+
+                <!-- Form Actions -->
+
+                <div class="form-actions">
+
+                    <a href="{{ url_for('login') }}"
+                       class="cancel-link">
+
+                        Cancel
+
+                    </a>
+
+
+                    <button type="submit"
+                            class="submit-button">
+
+                        Request Account
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- Account Activation Link -->
+
+        <p>
+
+            Already received your account approval email?
+
+            <a href="{{ url_for('activate_account') }}"
+               style="color: #145343; font-weight: 600;">
+
+                Activate Account
+
+            </a>
+
+        </p>
+
+
+        <!-- Admission Tracking Link -->
+
+        <p>
+
+            New student with an admission application?
+
+            <a href="{{ url_for('admission_access') }}"
+               style="color: #145343; font-weight: 600;">
+
+                Track Application
+
+            </a>
+
+        </p>
+
+    </main>
+
+
+    <!-- Footer -->
+
+    <footer>
+
+        Smart Polytechnic Management &amp;
+        AI Decision Support System
+
+    </footer>
+
+</body>
+
+</html>
